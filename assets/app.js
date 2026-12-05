@@ -21,6 +21,7 @@
   };
   const SPLIT = { 'ㄳ': 'ㄱㅅ', 'ㄵ': 'ㄴㅈ', 'ㄶ': 'ㄴㅎ', 'ㄺ': 'ㄹㄱ', 'ㄻ': 'ㄹㅁ', 'ㄼ': 'ㄹㅂ', 'ㄽ': 'ㄹㅅ', 'ㄾ': 'ㄹㅌ', 'ㄿ': 'ㄹㅍ', 'ㅀ': 'ㄹㅎ', 'ㅄ': 'ㅂㅅ' };
   const ASP = { 'ㄱ': 'ㅋ', 'ㄷ': 'ㅌ', 'ㅂ': 'ㅍ', 'ㅈ': 'ㅊ' };
+  const TENSE = { 'ㄱ': 'ㄲ', 'ㄷ': 'ㄸ', 'ㅂ': 'ㅃ', 'ㅅ': 'ㅆ', 'ㅈ': 'ㅉ' };
   const NASAL = { 'ㄱ': 'ㅇ', 'ㄷ': 'ㄴ', 'ㅂ': 'ㅁ' };
   const ENDS = { 'ㄱ': 'k', 'ㄴ': 'n', 'ㄷ': 't', 'ㄹ': 'l', 'ㅁ': 'm', 'ㅂ': 'p', 'ㅇ': 'ng' };
   const DAYS = [];
@@ -193,6 +194,7 @@
         if (b.v === 'ㅣ' && move === 'ㅌ') move = 'ㅊ';
         a.f = keep;
         if (move) b.i = move;
+        if (NASAL[a.f] && TENSE[b.i]) b.t = TENSE[b.i];
         continue;
       }
       if (b && b.i === 'ㅎ' && last !== 'ㅎ') {
@@ -205,7 +207,8 @@
       }
       if (b && last === 'ㅎ') {
         if (ASP[b.i] || b.i === 'ㅅ') {
-          b.i = ASP[b.i] || 'ㅆ';
+          if (ASP[b.i]) b.i = ASP[b.i];
+          else b.t = 'ㅆ';
           a.f = first;
           continue;
         }
@@ -213,7 +216,9 @@
       }
       a.f = REP[a.f];
       if (!b) continue;
-      if (b.i === 'ㄴ' || b.i === 'ㅁ') {
+      if (NASAL[a.f] && TENSE[b.i]) {
+        b.t = TENSE[b.i];
+      } else if (b.i === 'ㄴ' || b.i === 'ㅁ') {
         a.f = NASAL[a.f] || a.f;
         if (a.f === 'ㄹ' && b.i === 'ㄴ') b.i = 'ㄹ';
       } else if (b.i === 'ㄹ') {
@@ -228,7 +233,7 @@
     s.forEach(function (x, n) {
       const ci = CHO.indexOf(x.i);
       const vi = JUNG.indexOf(x.v);
-      x.ch = String.fromCharCode(0xAC00 + (ci * 21 + vi) * 28 + JONG.indexOf(x.f));
+      x.ch = String.fromCharCode(0xAC00 + (CHO.indexOf(x.t || x.i) * 21 + vi) * 28 + JONG.indexOf(x.f));
       x.ri = x.i === 'ㄹ' && n > 0 && s[n - 1].f === 'ㄹ' ? 'l' : KR.initials[ci][1];
       x.rom = x.ri + KR.vowels[vi][1] + (ENDS[x.f] || '');
     });
@@ -262,14 +267,14 @@
     return '<div class="shade" data-act="bdclose"></div><div class="sheet">' +
       '<div class="deckhead"><h2 style="margin:0">Pronunciation</h2><button class="btn small" data-act="bdclose">Close <kbd>Esc</kbd></button></div>' +
       '<div class="ko whole">' + esc(bd.text) + '</div>' +
-      (bd.shifted ? '<p>Sounds like <b class="ko">' + esc(bd.said) + '</b><br><span class="dim">Sounds shift where syllables meet. A final consonant slides onto a following vowel, and some consonants soften or merge with the one after them.</span></p>' : '') +
+      (bd.shifted ? '<p>Sounds like <b class="ko">' + esc(bd.said) + '</b><br><span class="dim">Sounds shift where syllables meet. A final consonant slides onto a following vowel, and some consonants soften, harden or merge with the one next to them. The romanization under each block follows the standard system, which does not mark hardened consonants.</span></p>' : '') +
       '<div class="row"><button class="btn small primary" data-act="say" data-say="' + esc(bd.text) + '">Play</button>' +
       '<button class="btn small" data-act="bdslow">Play slowly</button>' +
       '<button class="btn small" data-act="bdsyl">Play one syllable at a time</button></div>' +
       '<p class="dim">Each block is one beat. Click a block to hear it and see how to shape it.</p>' +
       '<div class="syls">' + chips + '</div>' +
       '<div class="panel parts">' +
-      partHtml(x.i, x.ri, KR.mouth[x.i]) +
+      partHtml(x.t || x.i, x.ri, KR.mouth[x.t || x.i]) +
       partHtml(x.v, KR.vowels[JUNG.indexOf(x.v)][1], KR.mouth[x.v]) +
       (x.f ? partHtml(x.f, ENDS[x.f], KR.mouth['final:' + x.f]) : '') +
       '</div></div>';

@@ -11,9 +11,9 @@ window.KR = {
         ['ㄹ', 'r / l', '라', 'A light tap between r and l. Sounds like l at the end of a syllable.'],
         ['ㅁ', 'm', '마', 'm as in mom.'],
         ['ㅂ', 'b / p', '바', 'Between b and p, like a soft b in boy.'],
-        ['ㅅ', 's', '사', 's as in sun. Sounds like sh before the vowel i.'],
+        ['ㅅ', 's', '사', 's as in sun. Sounds like sh before i and the y vowels.'],
         ['ㅇ', 'silent / ng', '아', 'Silent at the start of a syllable, ng as in song at the end.'],
-        ['ㅈ', 'j', '자', 'j as in jam.'],
+        ['ㅈ', 'j', '자', 'Between j and ch, like a soft j in jam.'],
         ['ㅊ', 'ch', '차', 'ch as in chair, with a puff of air.'],
         ['ㅋ', 'k', '카', 'k as in kite, with a strong puff of air.'],
         ['ㅌ', 't', '타', 't as in top, with a strong puff of air.'],
@@ -84,13 +84,13 @@ window.KR = {
     ['ㅁ', 'm', 16], ['ㅂ', 'p', 17], ['ㅅ', 't', 19], ['ㅇ', 'ng', 21]
   ],
   mouth: {
-    'ㄱ': 'Lift the back of your tongue against the soft roof at the back of your mouth, then let go gently. Almost no puff of air, so it lands between g and k.',
+    'ㄱ': 'Lift the back of your tongue against the soft roof at the back of your mouth, then let go gently. Only a light puff of air, much weaker than ㅋ, so it lands between g and k.',
     'ㄴ': 'Press the tip of your tongue behind your upper front teeth and let the sound come out through your nose.',
-    'ㄷ': 'Press the tip of your tongue behind your upper front teeth, then let go gently. Almost no puff of air, so it lands between d and t.',
-    'ㄹ': 'Flick the tip of your tongue once against the ridge behind your upper teeth, like the quick middle sound in "butter" said fast. Do not curl the tongue back like an English r.',
+    'ㄷ': 'Press the tip of your tongue behind your upper front teeth, then let go gently. Only a light puff of air, much weaker than ㅌ, so it lands between d and t.',
+    'ㄹ': 'Flick the tip of your tongue once against the ridge behind your upper teeth, a single quick tap like the r in Spanish "pero". Do not curl the tongue back like an English r.',
     'ㅁ': 'Close your lips and hum through your nose, then open into the vowel.',
-    'ㅂ': 'Close your lips, then open them gently. Almost no puff of air, so it lands between b and p.',
-    'ㅅ': 'Bring the tip of your tongue close to the ridge behind your upper teeth and let air hiss through softly. It is lighter and breathier than an English s. Before ㅣ it sounds like sh.',
+    'ㅂ': 'Close your lips, then open them gently. Only a light puff of air, much weaker than ㅍ, so it lands between b and p.',
+    'ㅅ': 'Bring the tip of your tongue close to the ridge behind your upper teeth and let air hiss through softly. It is lighter and breathier than an English s. Before ㅣ and the y vowels it sounds like sh.',
     'ㅇ': 'Silent at the start of a syllable. Just shape the vowel.',
     'ㅈ': 'Press the flat front of your tongue against the ridge behind your upper teeth, then release with a little friction. Keep your lips flat, not pushed out like an English j.',
     'ㅊ': 'Same tongue position as ㅈ, released with a strong puff of air. Hold a hand in front of your mouth and you should feel it.',
@@ -351,7 +351,7 @@ window.KR = {
         ['이거 얼마예요?', 'igeo eolmayeyo?', 'How much is this?'],
         ['화장실이 어디예요?', 'hwajangsiri eodiyeyo?', 'Where is the bathroom?'],
         ['물 주세요', 'mul juseyo', 'Water, please'],
-        ['한국어를 잘 못해요', 'hangugeoreul jal mothaeyo', 'I cannot speak Korean well'],
+        ['한국어를 잘 못해요', 'hangugeoreul jal motaeyo', 'I cannot speak Korean well'],
         ['다시 말해 주세요', 'dasi malhae juseyo', 'Please say that again'],
         ['천천히 말해 주세요', 'cheoncheonhi malhae juseyo', 'Please speak slowly'],
         ['이해했어요', 'ihaehaesseoyo', 'I understood'],
@@ -539,7 +539,7 @@ window.KR = {
           lines: [
             ['A', '몇 분이세요?', 'myeot buniseyo?', 'How many people?'],
             ['B', '두 명이에요.', 'du myeongieyo.', 'Two people.'],
-            ['A', '이쪽으로 앉으세요.', 'ijjogeuro anjeuseyo.', 'Please sit this way.'],
+            ['A', '이쪽으로 앉으세요.', 'ijjogeuro anjeuseyo.', 'Please sit over here.'],
             ['B', '메뉴 좀 주세요.', 'menyu jom juseyo.', 'Please give me the menu.'],
             ['A', '뭐 드시겠어요?', 'mwo deusigesseoyo?', 'What would you like to eat?'],
             ['B', '비빔밥 하나하고 물 주세요.', 'bibimbap hanahago mul juseyo.', 'One bibimbap and water, please.'],
@@ -599,7 +599,7 @@ window.KR = {
         {
           title: 'Taking a taxi',
           goal: 'Tell a driver where to go and ask how long it takes.',
-          note: '으로 after a consonant or 로 after a vowel shows direction. Verb + 주세요 asks someone to do something for you.',
+          note: '으로 after a consonant, or 로 after a vowel or ㄹ, shows direction: 서울역으로, 학교로, 서울로. Verb + 주세요 asks someone to do something for you.',
           lines: [
             ['A', '어디로 가세요?', 'eodiro gaseyo?', 'Where are you going?'],
             ['B', '서울역으로 가 주세요.', 'seoullyeogeuro ga juseyo.', 'Please go to Seoul Station.'],
@@ -664,7 +664,7 @@ window.KR = {
             ['B', '네, 있어요. 왜요?', 'ne, isseoyo. waeyo?', 'Yes, I do. Why?'],
             ['A', '같이 저녁 먹을까요?', 'gachi jeonyeok meogeulkkayo?', 'Shall we have dinner together?'],
             ['B', '좋아요! 어디에서 만날까요?', 'joayo! eodieseo mannalkkayo?', 'Sounds good! Where shall we meet?'],
-            ['A', '강남역에서 일곱 시에 만나요.', 'gangnamyeogeseo ilgop sie mannayo.', 'Let us meet at Gangnam Station at seven.'],
+            ['A', '강남역에서 일곱 시에 만나요.', 'gangnamnyeogeseo ilgop sie mannayo.', 'Let us meet at Gangnam Station at seven.'],
             ['B', '네, 그때 봐요.', 'ne, geuttae bwayo.', 'Okay, see you then.']
           ],
           words: [
@@ -693,7 +693,7 @@ window.KR = {
           ],
           words: [
             ['부모님', 'bumonim', 'Parents'],
-            ['형제', 'hyeongje', 'Siblings'],
+            ['형제', 'hyeongje', 'Brothers / siblings'],
             ['남편', 'nampyeon', 'Husband'],
             ['아내', 'anae', 'Wife'],
             ['살', 'sal', 'Years old']
@@ -764,7 +764,7 @@ window.KR = {
           note: 'These rescue phrases are worth knowing by heart. 한국어로 means "in Korean".',
           lines: [
             ['A', '한국어를 잘하시네요!', 'hangugeoreul jalhasineyo!', 'You speak Korean well!'],
-            ['B', '아니에요. 아직 잘 못해요.', 'anieyo. ajik jal mothaeyo.', 'Not really. I still cannot speak it well.'],
+            ['B', '아니에요. 아직 잘 못해요.', 'anieyo. ajik jal motaeyo.', 'Not really. I still cannot speak it well.'],
             ['A', '한국어를 얼마나 공부했어요?', 'hangugeoreul eolmana gongbuhaesseoyo?', 'How long have you studied Korean?'],
             ['B', '한 달 공부했어요.', 'han dal gongbuhaesseoyo.', 'I have studied for one month.'],
             ['A', '한국 생활은 어때요?', 'hanguk saenghwareun eottaeyo?', 'How is life in Korea?'],
