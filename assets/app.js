@@ -4,6 +4,7 @@
   const STEPS = [0, 1, 2, 4, 8, 16, 32, 64];
   const VIEWS = [['home', 'Home'], ['course', 'Course'], ['hangul', 'Hangul'], ['builder', 'Builder'], ['cards', 'Flashcards'], ['quiz', 'Quiz'], ['words', 'Words'], ['settings', 'Settings']];
   const KINDS = {
+    hangul: 'New letters and how to shape each one, then reading, listening, dictation and speaking practice. About 20 minutes.',
     lesson: 'A new conversation, then reading, listening, writing and speaking practice. About 20 to 25 minutes.',
     recap: 'A look back at the week, then extra practice on the phrases you missed most.',
     test: 'Twenty questions on this week: reading, listening, writing and speaking. The pass mark is 80 percent.',
@@ -25,6 +26,9 @@
   const NASAL = { 'ㄱ': 'ㅇ', 'ㄷ': 'ㄴ', 'ㅂ': 'ㅁ' };
   const ENDS = { 'ㄱ': 'k', 'ㄴ': 'n', 'ㄷ': 't', 'ㄹ': 'l', 'ㅁ': 'm', 'ㅂ': 'p', 'ㅇ': 'ng' };
   const DAYS = [];
+  KR.primer.forEach(function (pr, i) {
+    DAYS.push({ id: 'h' + (i + 1), type: 'hangul', week: -1, lesson: i, title: pr.title });
+  });
   KR.course.forEach(function (w, wi) {
     const wn = wi + 1;
     w.lessons.forEach(function (l, li) {
@@ -45,6 +49,18 @@
       ALL.push({ id: d.id + ':' + c[0], ko: c[0], rom: c[1], en: c[2], deck: d.id });
     });
   });
+  const DECKS = KR.decks.concat([{ id: 'course', name: 'Course phrases' }]);
+  const taken = {};
+  ALL.forEach(function (c) { taken[norm(c.ko)] = true; });
+  KR.course.forEach(function (w, wi) {
+    w.lessons.forEach(function (l, li) {
+      l.lines.map(function (x) { return x.slice(1); }).concat(l.words).forEach(function (c) {
+        if (taken[norm(c[0])]) return;
+        taken[norm(c[0])] = true;
+        ALL.push({ id: 'course:' + c[0], ko: c[0], rom: c[1], en: c[2], deck: 'course', day: 'w' + (wi + 1) + 'd' + (li + 1) });
+      });
+    });
+  });
 
   let state = load();
   let view = 'home';
@@ -63,14 +79,19 @@
   let recUrl = '';
   let recState = '';
   let bd = null;
+  let romPeek = false;
+  let daily = null;
+  let hearing = false;
+  let heard = null;
 
   function load() {
-    const base = { cards: {}, hangul: {}, days: {}, fresh: { date: '', count: 0 }, course: {}, settings: { newPerDay: 10, rom: true, rate: 0.9, tiles: true, decks: {} } };
+    const base = { cards: {}, hangul: {}, days: {}, fresh: { date: '', count: 0 }, course: {}, settings: { newPerDay: 10, romMode: 'auto', rate: 0.9, tiles: true, hear: false, decks: {} } };
     let out = base;
     try {
       const raw = JSON.parse(localStorage.getItem(KEY) || 'null');
       if (raw && typeof raw === 'object') {
         const settings = Object.assign(base.settings, raw.settings || {});
+        if (raw.settings && raw.settings.rom === false && !raw.settings.romMode) settings.romMode = 'never';
         out = Object.assign(base, raw, { settings: settings });
       }
     } catch (e) {}
@@ -137,11 +158,39 @@
     });
   }
 
+  function unlockedCard(c) {
+    return c.deck !== 'course' || !!state.course.done[c.day];
+  }
+
+  function doneToday() {
+    return DAYS.some(function (d) {
+      const r = state.course.done[d.id];
+      return r && r.total && r.date === today();
+    });
+  }
+
+  function romOn() {
+    const m = state.settings.romMode;
+    if (romPeek || (view === 'course' && course && course.day.type === 'hangul')) return true;
+    return m === 'always' || (m === 'auto' && !state.course.done.w1test);
+  }
+
+  function sayOf(it) {
+    return it.say || it.ko;
+  }
+
+  function minutes() {
+    return Math.floor((Date.now() - daily.start) / 60000);
+  }
+
   function newCards(ignoreLimit) {
     const fresh = ALL.filter(function (c) {
-      return !state.cards[c.id] && deckOn(c.deck);
+      return !state.cards[c.id] && deckOn(c.deck) && unlockedCard(c);
+    }).sort(function (a, b) {
+      return (b.deck === 'course') - (a.deck === 'course');
     });
     if (ignoreLimit) return fresh.slice(0, 10);
+    if (DAYS.some(function (d) { return d.type === 'hangul' && !state.course.done[d.id]; })) return [];
     const used = state.fresh.date === today() ? state.fresh.count : 0;
     return fresh.slice(0, Math.max(0, state.settings.newPerDay - used));
   }
@@ -153,7 +202,7 @@
     const ko = list.filter(function (v) {
       return v.lang && v.lang.toLowerCase().indexOf('ko') === 0;
     });
-    voice = ko.find(function (v) { return /natural/i.test(v.name); }) || ko[0] || null;
+    voice = ko.find(function (v) { return /natural/i.test(v.name); }) || ko.find(function (v) { return /google/i.test(v.name); }) || ko[0] || null;
   }
 
   function speak(text, keep, rate) {
@@ -292,6 +341,8 @@
   function go(v) {
     view = v;
     bd = null;
+    romPeek = false;
+    if (v === 'home' && !session && !course) daily = null;
     resetArmed = false;
     message = '';
     render();
@@ -301,7 +352,7 @@
   function render() {
     nav.innerHTML = VIEWS.map(function (v) {
       return '<button data-view="' + v[0] + '" class="' + (view === v[0] ? 'on' : '') + '">' + v[1] + '</button>';
-    }).join('');
+    }).join('') + (daily ? '<span class="timer">Today: ' + minutes() + ' min</span>' : '');
     const views = { home: homeView, course: courseView, hangul: hangulView, builder: builderView, cards: cardsView, quiz: quizView, words: wordsView, settings: settingsView };
     root.innerHTML = views[view]() + (bd ? breakdownHtml() : '');
     const inp = document.getElementById('winput');
@@ -317,45 +368,34 @@
     const learned = ALL.filter(function (c) { return state.cards[c.id] && state.cards[c.id].box >= 1; }).length;
     const letters = KR.hangul.reduce(function (n, g) { return n + g.items.length; }, 0);
     const known = Object.keys(state.hangul).filter(function (k) { return state.hangul[k] >= 3; }).length;
+    const cur = currentDay();
+    const ready = cur >= 0 && !doneToday();
     let next;
-    if (known < 24) {
-      next = '<p>Start with the alphabet. Hangul has 24 basic letters and most people can read it within a few days.</p>' +
-        '<div class="row"><button class="btn primary" data-view="hangul">Learn Hangul</button>' +
-        '<button class="btn" data-view="cards">Go to flashcards</button></div>';
-    } else if (due + fresh > 0) {
-      next = '<p>You have ' + due + ' cards to review and ' + fresh + ' new cards ready.</p>' +
-        '<div class="row"><button class="btn primary" data-act="start">Start today\'s session</button></div>';
+    if (due + fresh > 0 || ready) {
+      const parts = [];
+      if (due + fresh > 0) parts.push(due + ' cards to review and ' + fresh + ' new');
+      if (ready) parts.push('day ' + (cur + 1) + ' of the course, ' + esc(DAYS[cur].title));
+      next = '<p>Today: ' + parts.join(', then ') + '.</p><p class="dim">About 30 minutes in one sitting. Flashcards come first, then the lesson.</p>' +
+        '<div class="row"><button class="btn primary" data-act="today">Start today\'s session</button>' +
+        '<button class="btn" data-view="course">See the course</button></div>';
     } else {
-      next = '<p>You are done for today. Try a quiz or come back tomorrow.</p>' +
-        '<div class="row"><button class="btn primary" data-view="quiz">Take a quiz</button></div>';
+      next = '<p>You are done for today.' + (cur >= 0 ? ' Day ' + (cur + 1) + ' is ready if you want to get ahead.' : '') + '</p>' +
+        '<div class="row">' + (cur >= 0 ? '<button class="btn" data-act="cday" data-n="' + cur + '">Start day ' + (cur + 1) + '</button>' : '') +
+        '<button class="btn" data-view="quiz">Take a quiz</button></div>';
     }
     let notice = '';
     if (voicesLoaded && !voice) {
       notice = '<div class="panel notice"><b>No Korean voice found.</b> Audio needs a Korean voice. ' +
-        'Open this app with Start Korean.bat so it runs in Microsoft Edge, or add one in Windows Settings, Time and language, Speech, Add voices, Korean.</div>';
+        'Chrome normally offers one called Google 한국의 when you are online. You can also add one in Windows Settings, Time and language, Speech, Add voices, Korean.</div>';
     }
     return '<h1>안녕하세요</h1><p class="dim">Welcome back. A little every day works better than a lot once a week.</p>' +
       '<div class="stats">' +
       '<div class="stat"><b>' + streak() + '</b><span>day streak</span></div>' +
       '<div class="stat"><b>' + due + '</b><span>cards due</span></div>' +
-      '<div class="stat"><b>' + learned + ' / ' + ALL.length + '</b><span>words learned</span></div>' +
+      '<div class="stat"><b>' + learned + ' / ' + ALL.filter(unlockedCard).length + '</b><span>words learned</span></div>' +
       '<div class="stat"><b>' + known + ' / ' + letters + '</b><span>letters known</span></div>' +
-      '</div>' + notice + lessonPanel() +
+      '</div>' + notice +
       '<div class="panel"><h2 style="margin-top:0">What to do next</h2>' + next + '</div>';
-  }
-
-  function lessonPanel() {
-    const cur = currentDay();
-    if (cur < 0) return '';
-    const doneToday = DAYS.some(function (d) {
-      const r = state.course.done[d.id];
-      return r && r.date === today();
-    });
-    return '<div class="panel"><h2 style="margin-top:0">' + (doneToday ? 'Next lesson' : 'Today\'s lesson') + '</h2>' +
-      '<p>Day ' + (cur + 1) + ' of ' + DAYS.length + ': ' + esc(DAYS[cur].title) + '</p>' +
-      (doneToday ? '<p class="dim">You have already finished a course day today. This one is ready whenever you want it.</p>' : '') +
-      '<div class="row"><button class="btn primary" data-act="cday" data-n="' + cur + '">Start day ' + (cur + 1) + '</button>' +
-      '<button class="btn" data-view="course">See the course</button></div></div>';
   }
 
   function hangulView() {
@@ -375,6 +415,8 @@
         '<p class="dim">' + esc(g.note) + '</p><div class="grid">' + cells + '</div>';
     }).join('');
     return '<h1>Hangul</h1><p class="dim">The Korean alphabet. A green underline means you have answered that letter correctly three times.</p>' +
+      '<div class="panel"><div class="deckhead"><div><b>Sound drill</b><br><span class="dim">Train your ear on the sounds English speakers mix up: soft, airy and tight consonants, and the vowel pairs ㅓ and ㅗ, ㅡ and ㅜ.</span></div>' +
+      '<button class="btn primary" data-act="drill">Start</button></div></div>' +
       detail + groups +
       '<div class="row" style="margin-top:20px"><button class="btn primary" data-act="hquiz" data-g="all">Quiz all letters</button></div>';
   }
@@ -425,6 +467,7 @@
     state.days[today()] = (state.days[today()] || 0) + 1;
     save();
     session.shown = false;
+    romPeek = false;
     if (!session.queue.length) session.finished = true;
     render();
   }
@@ -432,9 +475,14 @@
   function cardsView() {
     if (session && session.finished) {
       const n = session.done;
+      const cur = currentDay();
+      const onward = daily && cur >= 0 && !doneToday();
       session = null;
-      return '<h1>Flashcards</h1><div class="card"><div class="en">Session complete</div><div class="dim">' + n + ' cards reviewed.</div>' +
-        '<div class="row center"><button class="btn" data-act="more">Study 10 more new cards</button><button class="btn primary" data-view="home">Back to home</button></div></div>';
+      if (!onward) daily = null;
+      return '<h1>Flashcards</h1><div class="card"><div class="en">' + (onward ? 'Flashcards done' : 'Session complete') + '</div><div class="dim">' + n + ' cards reviewed.</div>' +
+        '<div class="row center">' + (onward
+          ? '<button class="btn primary" data-act="cday" data-n="' + cur + '">Continue to day ' + (cur + 1) + '</button>'
+          : '<button class="btn" data-act="more">Study 10 more new cards</button><button class="btn primary" data-view="home">Back to home</button>') + '</div></div>';
     }
     if (!session) {
       const due = dueCards().length;
@@ -443,7 +491,7 @@
         ? '<div class="en">' + due + ' to review, ' + fresh + ' new</div><div class="row center"><button class="btn primary" data-act="start">Start</button></div>'
         : '<div class="en">Nothing due right now</div><div class="dim">Cards come back on a schedule that gets longer each time you remember them.</div>' +
           '<div class="row center"><button class="btn" data-act="more">Study 10 more new cards</button></div>';
-      return '<h1>Flashcards</h1><p class="dim">Words you find hard come back sooner. Words you know come back later. Choose which decks are included on the Words page.</p>' +
+      return '<h1>Flashcards</h1><p class="dim">Words you find hard come back sooner. Words you know come back later. Choose which decks are included on the Words page. New words start arriving once the Hangul week is done, and each course lesson you finish adds its phrases.</p>' +
         '<div class="card">' + body + '</div>';
     }
     const c = session.queue[0];
@@ -451,7 +499,7 @@
     let inner = '<div class="ko">' + esc(c.ko) + '</div>';
     let buttons;
     if (session.shown) {
-      inner += (state.settings.rom ? '<div class="rom">' + esc(c.rom) + '</div>' : '') + '<div class="en">' + esc(c.en) + '</div>' +
+      inner += romHtml(c) + '<div class="en">' + esc(c.en) + '</div>' +
         '<div class="row center"><button class="btn small" data-act="say" data-say="' + esc(c.ko) + '">Play again</button>' + breakBtn(c.ko) + '</div>';
       buttons = '<button class="btn bad" data-act="grade" data-g="again">Again <kbd>1</kbd></button>' +
         '<button class="btn" data-act="grade" data-g="good">Good <kbd>2</kbd></button>' +
@@ -479,10 +527,10 @@
   }
 
   function vocabQuiz() {
-    let pool = ALL.filter(function (c) { return quizDeck === 'all' ? deckOn(c.deck) : c.deck === quizDeck; });
-    if (pool.length < 4) pool = ALL.slice();
+    let pool = ALL.filter(function (c) { return unlockedCard(c) && (quizDeck === 'all' ? deckOn(c.deck) : c.deck === quizDeck); });
+    if (pool.length < 4) pool = ALL.filter(unlockedCard);
     const items = pool.map(function (c) {
-      const note = c.ko + (state.settings.rom ? ' (' + c.rom + ')' : '') + ' = ' + c.en;
+      const note = c.ko + (romOn() ? ' (' + c.rom + ')' : '') + ' = ' + c.en;
       if (quizMode === 'en-ko') return { q: c.en, a: c.ko, say: c.ko, note: note };
       return { q: c.ko, a: c.en, say: c.ko, note: note };
     });
@@ -533,7 +581,7 @@
         '<div class="field"><span>Type</span><div class="row">' + modes.map(function (m) {
           return '<button class="btn small' + (quizMode === m[0] ? ' on' : '') + '" data-act="qmode" data-m="' + m[0] + '">' + m[1] + '</button>';
         }).join('') + '</div></div>' +
-        '<div class="field"><span>Words</span><select data-set="qdeck"><option value="all">All my decks</option>' + KR.decks.map(function (d) {
+        '<div class="field"><span>Words</span><select data-set="qdeck"><option value="all">All my decks</option>' + DECKS.map(function (d) {
           return '<option value="' + d.id + '"' + (quizDeck === d.id ? ' selected' : '') + '>' + esc(d.name) + '</option>';
         }).join('') + '</select></div></div>' +
         '<div class="row"><button class="btn primary" data-act="qstart">Start quiz</button></div>';
@@ -549,7 +597,7 @@
     const answered = quiz.pick !== null;
     let prompt;
     if (quiz.mode === 'listen' && !answered) {
-      prompt = '<div class="prompt">Listen and choose the meaning</div><div class="row center"><button class="btn primary" data-act="say" data-say="' + esc(it.say) + '">Play again</button></div>';
+      prompt = '<div class="prompt">' + (quiz.drill ? 'Listen and choose what you heard' : 'Listen and choose the meaning') + '</div><div class="row center"><button class="btn primary" data-act="say" data-say="' + esc(it.say) + '">Play again</button></div>';
     } else {
       prompt = '<div class="' + (quiz.mode === 'en-ko' ? 'prompt' : 'ko') + '">' + esc(it.q) + '</div>';
     }
@@ -591,6 +639,7 @@
   }
 
   function dayPool(day) {
+    if (day.type === 'hangul') return KR.primer[day.lesson].words.map(function (x) { return { ko: x[0], rom: x[1], en: x[2] }; });
     if (day.type === 'lesson') return lessonItems(KR.course[day.week].lessons[day.lesson]);
     if (day.type === 'recap' || day.type === 'test') return weekItems(day.week);
     let all = [];
@@ -626,7 +675,7 @@
   }
 
   function mcStep(mode, it, pool) {
-    const f = mode === 'en-ko' ? 'ko' : 'en';
+    const f = mode === 'en-ko' || mode === 'hear-ko' ? 'ko' : mode === 'ko-rom' ? 'rom' : 'en';
     const opts = [it[f]];
     shuffle(pool.slice()).forEach(function (p) {
       if (opts.length < 4 && p.ko !== it.ko && opts.indexOf(p[f]) < 0) opts.push(p[f]);
@@ -634,12 +683,13 @@
     return { type: 'mc', mode: mode, item: it, a: it[f], opts: shuffle(opts) };
   }
 
-  function writeStep(it) {
+  function writeStep(it, dictate) {
     const clean = it.ko.replace(/[.,!?]/g, '');
     const words = clean.split(' ').filter(Boolean);
     const parts = words.length > 1 ? words : clean.split('');
     return {
       type: 'write',
+      dictate: !!dictate,
       item: it,
       join: words.length > 1 ? ' ' : '',
       tiles: shuffle(parts.map(function (t) { return { t: t, used: false }; }))
@@ -650,29 +700,129 @@
     return { type: 'speak', hidden: true, item: it, lines: lines, k: k };
   }
 
+  function letterItems(chars) {
+    const out = [];
+    KR.hangul.forEach(function (g) {
+      g.items.forEach(function (it) {
+        if (chars === null || chars.indexOf(it[0]) >= 0) out.push({ ko: it[0], rom: it[1], en: it[1], say: it[2], key: it[0], tip: it[3] });
+      });
+    });
+    return out;
+  }
+
+  function hangulSteps(day, steps) {
+    const pr = KR.primer[day.lesson];
+    const all = letterItems(null);
+    const letters = pr.review ? shuffle(all.slice()).slice(0, 10) : letterItems(pr.letters);
+    const clear = letters.filter(function (it) { return 'ㅇㅐㅔㅒㅖㅙㅚㅞ'.indexOf(it.ko) < 0; });
+    const words = dayPool(day);
+    steps.push({ type: 'intro', primer: pr, letters: pr.review ? [] : letters, words: words });
+    shuffle(letters.slice()).forEach(function (it) { steps.push(mcStep('ko-en', it, all)); });
+    shuffle(clear.slice()).forEach(function (it) { steps.push(mcStep('hear-ko', it, clear)); });
+    shuffle(words.slice()).slice(0, 10).forEach(function (it) { steps.push(mcStep('ko-rom', it, words)); });
+    shuffle(words.slice()).slice(0, 8).forEach(function (it) { steps.push(mcStep('hear-ko', it, words)); });
+    shuffle(words.slice()).slice(0, 5).forEach(function (it) { steps.push(writeStep(it, true)); });
+    shuffle(words.slice()).slice(0, 5).forEach(function (it) { steps.push({ type: 'speak', item: it }); });
+  }
+
+  function primerHtml(s) {
+    const rows = s.letters.map(function (it) {
+      return '<div class="line" data-act="say" data-say="' + it.say + '"><span class="who big">' + it.ko + '</span><div>' +
+        '<div class="rom">' + esc(it.rom) + '</div><div>' + esc(it.tip) + '</div><div class="dim">' + esc(KR.mouth[it.ko] || '') + '</div></div></div>';
+    }).join('');
+    return '<div class="panel"><h2 style="margin-top:0">' + esc(s.primer.goal) + '</h2><p>' + esc(s.primer.note) + '</p></div>' +
+      (rows ? '<div class="panel"><h2 style="margin-top:0">New letters</h2><p class="dim">Click a letter to hear it. Say it aloud each time.</p>' + rows + '</div>' : '') +
+      '<div class="panel"><h2 style="margin-top:0">Words to read</h2><p class="dim">Click a word to hear it.</p>' + itemTable(s.words) + '</div>';
+  }
+
+  function soundDrill() {
+    const items = [];
+    for (let n = 0; n < 12; n++) {
+      const pair = KR.pairs[Math.floor(Math.random() * KR.pairs.length)];
+      const a = pair.set[Math.floor(Math.random() * pair.set.length)];
+      items.push({ q: a, a: a, say: a, note: pair.tip, opts: pair.set.slice() });
+    }
+    quiz = { title: 'Sound drill', items: items, i: 0, score: 0, pick: null, mode: 'listen', back: 'hangul', done: false, drill: true };
+    view = 'quiz';
+    render();
+    speak(items[0].say);
+  }
+
+  function startToday() {
+    daily = { start: Date.now() };
+    if (dueCards().length + newCards().length) startSession(false);
+    else startDay(currentDay());
+  }
+
+  function hearMe() {
+    const Rec = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!Rec || hearing) return;
+    const step = course.steps[course.i];
+    const want = norm(step.item.ko);
+    const r = new Rec();
+    function live() {
+      return course && course.steps[course.i] === step;
+    }
+    r.lang = 'ko-KR';
+    r.maxAlternatives = 5;
+    heard = null;
+    hearing = true;
+    r.onresult = function (e) {
+      const alts = [];
+      for (let n = 0; n < e.results[0].length; n++) alts.push(e.results[0][n].transcript);
+      const hit = alts.filter(function (a) { return norm(a) === want; })[0];
+      if (live()) heard = { text: hit || alts[0], ok: !!hit };
+    };
+    r.onerror = function (e) {
+      if (live()) heard = { err: e.error };
+    };
+    r.onend = function () {
+      hearing = false;
+      if (live() && !heard) heard = { err: 'no speech' };
+      render();
+    };
+    if ('speechSynthesis' in window) speechSynthesis.cancel();
+    r.start();
+    render();
+  }
+
+  function hearHtml() {
+    if (!state.settings.hear || !(window.SpeechRecognition || window.webkitSpeechRecognition)) return '';
+    let out = '<div class="row center"><button class="btn small" data-act="hear"' + (hearing ? ' disabled' : '') + '>' + (hearing ? 'Listening' : 'Check my speech') + '</button></div>';
+    if (heard && heard.err) {
+      out += '<div class="dim">Nothing was recognised (' + esc(heard.err) + '). Check your microphone and internet connection, then try again.</div>';
+    } else if (heard) {
+      out += '<div class="verdict ' + (heard.ok ? 'good' : 'bad') + '">Heard: ' + esc(heard.text) + '</div>' +
+        '<div class="dim">' + (heard.ok ? 'That matches.' : 'That is not an exact match. Recognition is not perfect, so treat it as a hint.') + '</div>';
+    }
+    return out;
+  }
+
   function startDay(n) {
     const day = DAYS[n];
     const pool = dayPool(day);
     const steps = [];
     const test = day.type === 'test' || day.type === 'mtest';
-    if (day.type === 'lesson') {
+    if (day.type === 'hangul') {
+      hangulSteps(day, steps);
+    } else if (day.type === 'lesson') {
       const l = KR.course[day.week].lessons[day.lesson];
       const wide = weekItems(day.week);
       steps.push({ type: 'intro', lesson: l });
       shuffle(pool.slice()).forEach(function (it) { steps.push(mcStep('ko-en', it, wide)); });
       shuffle(pool.slice()).slice(0, 6).forEach(function (it) { steps.push(mcStep('listen', it, wide)); });
-      shuffle(pool.slice()).slice(0, 5).forEach(function (it) { steps.push(writeStep(it)); });
+      shuffle(pool.slice()).slice(0, 7).forEach(function (it, k) { steps.push(writeStep(it, k >= 4)); });
       lineItems(l).forEach(function (it) { steps.push({ type: 'speak', item: it }); });
       l.lines.forEach(function (x, k) {
         if (x[0] === 'B') steps.push(sayStep({ ko: x[1], rom: x[2], en: x[3] }, l.lines, k));
       });
     } else if (test) {
       const s = shuffle(pool.slice());
-      const plan = day.type === 'test' ? [6, 5, 4, 3, 2] : [8, 8, 6, 5, 3];
+      const plan = day.type === 'test' ? [5, 4, 4, 3, 2, 2] : [8, 7, 5, 4, 3, 3];
       let at = 0;
-      ['ko-en', 'listen', 'en-ko', 'write', 'say'].forEach(function (kind, p) {
+      ['ko-en', 'listen', 'en-ko', 'write', 'dictate', 'say'].forEach(function (kind, p) {
         s.slice(at, at + plan[p]).forEach(function (it) {
-          steps.push(kind === 'write' ? writeStep(it) : kind === 'say' ? sayStep(it) : mcStep(kind, it, pool));
+          steps.push(kind === 'write' || kind === 'dictate' ? writeStep(it, kind === 'dictate') : kind === 'say' ? sayStep(it) : mcStep(kind, it, pool));
         });
         at += plan[p];
       });
@@ -681,7 +831,7 @@
       const k = day.type === 'recap' ? 4 : 5;
       steps.push({ type: 'recap' });
       s.slice(0, k * 2).forEach(function (it) { steps.push(mcStep('listen', it, pool)); });
-      s.slice(0, k).forEach(function (it) { steps.push(writeStep(it)); });
+      s.slice(0, k).forEach(function (it, m) { steps.push(writeStep(it, m >= k / 2)); });
       s.slice(k, k * 2).forEach(function (it) { steps.push(sayStep(it)); });
     }
     course = { n: n, day: day, steps: steps, i: 0, right: 0, total: 0, missed: [], test: test, finished: false };
@@ -696,13 +846,13 @@
     course.input = '';
     course.result = null;
     course.shown = false;
+    romPeek = false;
+    heard = null;
     clearRec();
     if (s.type === 'write') s.tiles.forEach(function (t) { t.used = false; });
     render();
-    if (s.type === 'mc' && s.mode === 'listen') {
-      speak(s.item.ko);
-    } else if (s.type === 'speak' && !s.hidden) {
-      speak(s.item.ko);
+    if ((s.type === 'mc' && (s.mode === 'listen' || s.mode === 'hear-ko')) || (s.type === 'write' && s.dictate) || (s.type === 'speak' && !s.hidden)) {
+      speak(sayOf(s.item));
     } else if (s.type === 'speak' && s.lines) {
       let from = s.k;
       while (from > 0 && s.lines[from - 1][0] !== 'B') from--;
@@ -714,6 +864,7 @@
     const s = course.steps[course.i];
     const miss = state.course.miss;
     course.result = ok;
+    if (s.item.key) state.hangul[s.item.key] = Math.max(0, (state.hangul[s.item.key] || 0) + (ok ? 1 : -1));
     if (!s.retry) {
       course.total++;
       if (ok) course.right++;
@@ -755,7 +906,7 @@
     course.pick = o;
     mark(o === s.a);
     render();
-    speak(s.item.ko);
+    speak(sayOf(s.item));
   }
 
   function checkWrite() {
@@ -765,13 +916,13 @@
     if (inp) course.input = inp.value;
     mark(norm(course.input) === norm(s.item.ko));
     render();
-    speak(s.item.ko);
+    speak(sayOf(s.item));
   }
 
   function reveal() {
     course.shown = true;
     render();
-    speak(course.steps[course.i].item.ko);
+    speak(sayOf(course.steps[course.i].item));
   }
 
   function rate(ok) {
@@ -827,7 +978,8 @@
   }
 
   function romHtml(it) {
-    return state.settings.rom ? '<div class="rom">' + esc(it.rom) + '</div>' : '';
+    if (romOn()) return '<div class="rom">' + esc(it.rom) + '</div>';
+    return '<div><button class="btn small" data-act="peek">Show romanization</button></div>';
   }
 
   function koClass(ko) {
@@ -835,28 +987,28 @@
   }
 
   function noteHtml(it) {
-    return '<div class="dim">' + esc(it.ko + (state.settings.rom ? ' (' + it.rom + ')' : '') + ' = ' + it.en) + '</div>';
+    return '<div class="dim">' + esc(it.ko + (romOn() && !it.key ? ' (' + it.rom + ')' : '') + ' = ' + it.en) + '</div>';
   }
 
   function lineHtml(x) {
     return '<div class="line" data-act="say" data-say="' + esc(x[1]) + '"><span class="who">' + (x[0] === 'B' ? 'You' : 'A') + '</span><div>' +
-      '<div class="ko">' + esc(x[1]) + '</div>' + romHtml({ rom: x[2] }) + '<div class="dim">' + esc(x[3]) + '</div></div>' +
+      '<div class="ko">' + esc(x[1]) + '</div>' + (romOn() ? '<div class="rom">' + esc(x[2]) + '</div>' : '') + '<div class="dim">' + esc(x[3]) + '</div></div>' +
       '<span class="end">' + breakBtn(x[1]) + '</span></div>';
   }
 
   function itemTable(items) {
     return '<table>' + items.map(function (it) {
       return '<tr class="word" data-act="say" data-say="' + esc(it.ko) + '"><td class="ko">' + esc(it.ko) + '</td>' +
-        (state.settings.rom ? '<td class="dim">' + esc(it.rom) + '</td>' : '') + '<td>' + esc(it.en) + '</td><td class="lv">' + breakBtn(it.ko) + '</td></tr>';
+        (romOn() ? '<td class="dim">' + esc(it.rom) + '</td>' : '') + '<td>' + esc(it.en) + '</td><td class="lv">' + breakBtn(it.ko) + '</td></tr>';
     }).join('') + '</table>';
   }
 
   function stepLabel(s) {
-    if (s.type === 'intro') return 'Conversation';
+    if (s.type === 'intro') return s.primer ? 'New letters' : 'Conversation';
     if (s.type === 'recap') return 'Recap';
-    if (s.type === 'write') return 'Writing';
+    if (s.type === 'write') return s.dictate ? 'Dictation' : 'Writing';
     if (s.type === 'speak') return s.lines ? 'Role play' : 'Speaking';
-    return { 'ko-en': 'Reading', listen: 'Listening', 'en-ko': 'Recall' }[s.mode];
+    return { 'ko-en': 'Reading', 'ko-rom': 'Reading', listen: 'Listening', 'hear-ko': 'Listening', 'en-ko': 'Recall' }[s.mode];
   }
 
   function introHtml(l) {
@@ -909,8 +1061,8 @@
 
   function mcHtml(s, done) {
     let prompt;
-    if (s.mode === 'listen' && !done) {
-      prompt = '<div class="prompt">Listen and choose the meaning</div><div class="row center"><button class="btn primary" data-act="say" data-say="' + esc(s.item.ko) + '">Play again</button></div>';
+    if ((s.mode === 'listen' || s.mode === 'hear-ko') && !done) {
+      prompt = '<div class="prompt">' + (s.mode === 'listen' ? 'Listen and choose the meaning' : 'Listen and choose what you heard') + '</div><div class="row center"><button class="btn primary" data-act="say" data-say="' + esc(sayOf(s.item)) + '">Play again</button></div>';
     } else if (s.mode === 'en-ko') {
       prompt = '<div class="prompt">' + esc(s.item.en) + '</div>';
     } else {
@@ -928,11 +1080,16 @@
 
   function writeHtml(s, done) {
     let body = '<div class="dim">Write this in Korean</div><div class="prompt">' + esc(s.item.en) + '</div>';
+    if (s.dictate) {
+      body = '<div class="prompt">Listen and write what you hear</div>' + (done
+        ? '<div class="en">' + esc(s.item.en) + '</div>'
+        : '<div class="row center"><button class="btn primary" data-act="say" data-say="' + esc(sayOf(s.item)) + '">Play again</button></div>');
+    }
     if (done) {
       body += '<div class="verdict ' + (course.result ? 'good' : 'bad') + '">' + (course.result ? 'Correct' : 'Not quite') + '</div>' +
         '<div class="ko long">' + esc(s.item.ko) + '</div>' + romHtml(s.item) +
         (course.result ? '' : '<div class="dim">You wrote: ' + esc(course.input || 'nothing') + '</div>') +
-        '<div class="row center"><button class="btn small" data-act="say" data-say="' + esc(s.item.ko) + '">Play again</button>' + breakBtn(s.item.ko) + '</div>';
+        '<div class="row center"><button class="btn small" data-act="say" data-say="' + esc(sayOf(s.item)) + '">Play again</button>' + breakBtn(sayOf(s.item)) + '</div>';
     } else {
       body += '<input type="text" id="winput" class="text" lang="ko" autocomplete="off" spellcheck="false" value="' + esc(course.input) + '">';
       if (state.settings.tiles) {
@@ -955,11 +1112,11 @@
     if (open) {
       body = (s.hidden ? '' : '<div class="dim">Listen, then say it aloud</div>') +
         '<div class="ko long">' + esc(s.item.ko) + '</div>' + romHtml(s.item) + '<div class="en">' + esc(s.item.en) + '</div>' +
-        '<div class="row center"><button class="btn small" data-act="say" data-say="' + esc(s.item.ko) + '">Listen</button>' + breakBtn(s.item.ko) + '</div>';
+        '<div class="row center"><button class="btn small" data-act="say" data-say="' + esc(sayOf(s.item)) + '">Listen</button>' + breakBtn(sayOf(s.item)) + '</div>';
     } else {
       body = '<div class="dim">Say this in Korean</div><div class="prompt">' + esc(s.item.en) + '</div>';
     }
-    return html + '<div class="card">' + body + recHtml() + '</div>';
+    return html + '<div class="card">' + body + recHtml() + hearHtml() + '</div>';
   }
 
   function resultHtml() {
@@ -968,6 +1125,7 @@
     let text = 'Day complete.';
     if (course.test) text = pct >= 80 ? 'Passed. Well done.' : 'Below the 80 percent pass mark. Look over the phrases below and take it again when you are ready.';
     return '<div class="card"><div class="ko">' + course.right + ' / ' + course.total + '</div><div class="en">' + pct + '%</div><div class="dim">' + text + '</div>' +
+      (daily ? '<div class="dim">Today\'s session: ' + minutes() + ' minutes.</div>' : '') +
       '<div class="row center"><button class="btn primary" data-act="cback">Back to course</button><button class="btn" data-act="cday" data-n="' + course.n + '">Do it again</button></div></div>' +
       (missed.length ? '<div class="panel"><h2 style="margin-top:0">Missed this time</h2>' + itemTable(missed) + '</div>' : '');
   }
@@ -980,11 +1138,14 @@
       next = '<h2 style="margin-top:0">Course complete</h2><p>You have finished every day. Repeat any day below to keep it fresh.</p>';
     } else {
       next = '<h2 style="margin-top:0">Day ' + (cur + 1) + ': ' + esc(DAYS[cur].title) + '</h2><p>' + KINDS[DAYS[cur].type] + '</p>' +
-        '<div class="row"><button class="btn primary" data-act="cday" data-n="' + cur + '">Start day ' + (cur + 1) + '</button></div>';
+        '<div class="row"><button class="btn primary" data-act="cday" data-n="' + cur + '">Start day ' + (cur + 1) + '</button>' +
+        (DAYS[cur].type === 'hangul' ? '<button class="btn" data-act="hskip">I can already read Hangul, skip this week</button>' : '') + '</div>';
     }
     let list = '';
     DAYS.forEach(function (d, i) {
-      if (d.type === 'lesson' && d.lesson === 0) {
+      if (d.type === 'hangul' && d.lesson === 0) {
+        list += '<div class="panel"><h2 style="margin-top:0">First week: reading Hangul</h2><div class="days">';
+      } else if (d.type === 'lesson' && d.lesson === 0) {
         list += (i ? '</div></div>' : '') + '<div class="panel"><h2 style="margin-top:0">Week ' + (d.week + 1) + ': ' + esc(KR.course[d.week].title) + '</h2><div class="days">';
       } else if (d.type === 'mrecap') {
         list += '</div></div><div class="panel"><h2 style="margin-top:0">Month ' + (d.week + 1) / 4 + '</h2><div class="days">';
@@ -993,11 +1154,11 @@
       const open = r || i === cur;
       list += '<button class="dayrow' + (r ? ' done' : i === cur ? ' now' : '') + '" data-act="cday" data-n="' + i + '"' + (open ? '' : ' disabled') + '>' +
         '<span class="n">Day ' + (i + 1) + '</span><span class="t">' + esc(d.title) + '</span>' +
-        '<span class="s">' + (r ? r.score + ' / ' + r.total : i === cur ? 'Start' : 'Locked') + '</span></button>';
+        '<span class="s">' + (r ? (r.total ? r.score + ' / ' + r.total : 'Skipped') : i === cur ? 'Start' : 'Locked') + '</span></button>';
     });
     list += '</div></div>';
     return '<h1>Conversation course</h1>' +
-      '<p class="dim">' + DAYS.length + ' days of basic conversation. Each week has five lessons, a recap day and a test day, and the month ends with a recap and a test. ' +
+      '<p class="dim">' + DAYS.length + ' days: a first week learning to read Hangul, then two months of basic conversation. Each conversation week has five lessons, a recap day and a test day, and each month ends with a recap and a test. ' +
       'A day takes about 20 to 25 minutes. Add your flashcard reviews and you have your 30 minutes.</p>' +
       '<div class="bar"><i style="width:' + (100 * done / DAYS.length) + '%"></i></div><p class="dim">' + done + ' of ' + DAYS.length + ' days done</p>' +
       '<div class="panel">' + next + '</div>' + list;
@@ -1014,7 +1175,7 @@
     let body;
     let buttons;
     if (s.type === 'intro') {
-      body = introHtml(s.lesson);
+      body = s.primer ? primerHtml(s) : introHtml(s.lesson);
       buttons = '<button class="btn primary" data-act="cnext">Start practice <kbd>Enter</kbd></button>';
     } else if (s.type === 'recap') {
       body = recapHtml(course.day);
@@ -1037,16 +1198,17 @@
   }
 
   function wordsView() {
-    return '<h1>Words</h1><p class="dim">Click a word to hear it. Untick a deck to leave it out of flashcards and quizzes.</p>' + KR.decks.map(function (d) {
-      const rows = d.cards.map(function (c) {
-        const s = state.cards[d.id + ':' + c[0]];
+    const rom = romOn();
+    return '<h1>Words</h1><p class="dim">Click a word to hear it. Untick a deck to leave it out of flashcards and quizzes.</p>' + DECKS.map(function (d) {
+      const rows = ALL.filter(function (c) { return c.deck === d.id && unlockedCard(c); }).map(function (c) {
+        const s = state.cards[c.id];
         const lv = !s ? 'New' : s.box === 0 ? 'Learning' : 'Level ' + s.box;
-        return '<tr class="word" data-act="say" data-say="' + esc(c[0]) + '"><td class="ko">' + esc(c[0]) + '</td>' +
-          (state.settings.rom ? '<td class="dim">' + esc(c[1]) + '</td>' : '') + '<td>' + esc(c[2]) + '</td><td class="lv">' + lv + '</td><td class="lv">' + breakBtn(c[0]) + '</td></tr>';
+        return '<tr class="word" data-act="say" data-say="' + esc(c.ko) + '"><td class="ko">' + esc(c.ko) + '</td>' +
+          (rom ? '<td class="dim">' + esc(c.rom) + '</td>' : '') + '<td>' + esc(c.en) + '</td><td class="lv">' + lv + '</td><td class="lv">' + breakBtn(c.ko) + '</td></tr>';
       }).join('');
       return '<div class="panel"><div class="deckhead"><h2 style="margin:0">' + esc(d.name) + '</h2>' +
         '<label class="check"><input type="checkbox" data-set="deck" data-id="' + d.id + '"' + (deckOn(d.id) ? ' checked' : '') + '> Study this deck</label></div>' +
-        '<table>' + rows + '</table></div>';
+        (rows ? '<table>' + rows + '</table>' : '<p class="dim">Finish a course lesson and its phrases appear here and in your flashcards.</p>') + '</div>';
     }).join('');
   }
 
@@ -1054,7 +1216,11 @@
     const voiceText = !('speechSynthesis' in window) ? 'Speech is not supported in this browser' : voice ? voice.name : voicesLoaded ? 'No Korean voice found' : 'Checking';
     return '<h1>Settings</h1><div class="panel">' +
       '<div class="field"><span>New words per day</span><input type="number" min="0" max="50" data-set="newPerDay" value="' + state.settings.newPerDay + '"></div>' +
-      '<div class="field"><span>Show romanization<br><span class="dim">Turn this off once you can read Hangul.</span></span><input type="checkbox" data-set="rom"' + (state.settings.rom ? ' checked' : '') + '></div>' +
+      '<div class="field"><span>Romanization<br><span class="dim">Automatic hides it once you pass the week 1 test. You can still reveal it on any card.</span></span><select data-set="romMode">' +
+      [['auto', 'Automatic'], ['always', 'Always show'], ['never', 'Always hide']].map(function (m) {
+        return '<option value="' + m[0] + '"' + (state.settings.romMode === m[0] ? ' selected' : '') + '>' + m[1] + '</option>';
+      }).join('') + '</select></div>' +
+      '<div class="field"><span>Check my speech<br><span class="dim">Adds a button to speaking steps that shows what Chrome heard. Needs the internet, and Chrome sends your voice to Google to turn it into text.</span></span><input type="checkbox" data-set="hear"' + (state.settings.hear ? ' checked' : '') + '></div>' +
       '<div class="field"><span>Word tiles in writing exercises<br><span class="dim">Turn this off to type everything with a Korean keyboard.</span></span><input type="checkbox" data-set="tiles"' + (state.settings.tiles ? ' checked' : '') + '></div>' +
       '<div class="field"><span>Speech speed</span><input type="range" min="0.5" max="1.2" step="0.1" data-set="rate" value="' + state.settings.rate + '"></div>' +
       '<div class="field"><span>Voice</span><span class="row"><span class="dim">' + esc(voiceText) + '</span><button class="btn small" data-act="say" data-say="안녕하세요">Test</button></span></div>' +
@@ -1142,11 +1308,25 @@
       case 'answer': answer(quiz.items[quiz.i].opts[Number(d.n)]); break;
       case 'qnext': nextQuestion(); break;
       case 'qagain':
-        if (quiz.back === 'hangul') hangulQuiz(quiz.g); else vocabQuiz();
+        if (quiz.drill) soundDrill(); else if (quiz.back === 'hangul') hangulQuiz(quiz.g); else vocabQuiz();
         break;
       case 'qexit':
         quiz = null;
         go(d.back);
+        break;
+      case 'today': startToday(); break;
+      case 'drill': soundDrill(); break;
+      case 'peek':
+        romPeek = true;
+        render();
+        break;
+      case 'hear': hearMe(); break;
+      case 'hskip':
+        DAYS.forEach(function (x) {
+          if (x.type === 'hangul' && !state.course.done[x.id]) state.course.done[x.id] = { score: 0, total: 0, date: today() };
+        });
+        save();
+        render();
         break;
       case 'cday': startDay(Number(d.n)); break;
       case 'cnext': advance(); break;
@@ -1176,6 +1356,7 @@
       case 'recplay': new Audio(recUrl).play(); break;
       case 'cquit':
       case 'cback':
+        if (d.act === 'cback') daily = null;
         clearRec();
         course = null;
         go('course');
@@ -1210,7 +1391,8 @@
     if (!k) return;
     if (k === 'qdeck') { quizDeck = el.value; return; }
     if (k === 'deck') state.settings.decks[el.dataset.id] = el.checked;
-    if (k === 'rom') state.settings.rom = el.checked;
+    if (k === 'romMode') state.settings.romMode = el.value;
+    if (k === 'hear') state.settings.hear = el.checked;
     if (k === 'tiles') state.settings.tiles = el.checked;
     if (k === 'rate') state.settings.rate = Number(el.value);
     if (k === 'newPerDay') state.settings.newPerDay = Math.max(0, Math.min(50, Math.floor(Number(el.value) || 0)));
@@ -1282,6 +1464,11 @@
       if (view === 'home' || view === 'settings') render();
     });
   }
+
+  setInterval(function () {
+    const t = document.querySelector('.timer');
+    if (t && daily) t.textContent = 'Today: ' + minutes() + ' min';
+  }, 30000);
 
   render();
 })();

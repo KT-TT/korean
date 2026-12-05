@@ -210,6 +210,8 @@ input.text:focus { outline: 0; border-color: var(--accent); }
 .dayrow.now { border-color: var(--accent); }
 .dayrow.now .s { color: var(--accent); }
 .dayrow[disabled] { opacity: .5; cursor: default; border-color: var(--line); }
+.line .who.big { font-size: 36px; line-height: 1.1; min-width: 52px; text-align: center; color: var(--text); padding-top: 0; }
+.timer { color: var(--dim); font-size: 14px; padding: 8px 14px; align-self: center; }
 .line .end { margin-left: auto; align-self: center; }
 .shade { position: fixed; inset: 0; background: rgba(0, 0, 0, .6); z-index: 10; }
 .sheet {

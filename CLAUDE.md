@@ -4,7 +4,7 @@ A free, offline Korean learning app for personal use. Plain HTML, CSS and JavaSc
 
 ## Running
 
-Double-click `Start Korean.bat`. It opens `index.html` in a Microsoft Edge app window. Progress is stored in that browser's localStorage under the key `korean.v1`.
+Double-click `Start Korean.bat`. It opens `index.html` in a Google Chrome app window. The user uses Chrome, not Edge. Progress is stored in that browser's localStorage under the key `korean.v1`.
 
 ## Structure
 
@@ -19,6 +19,9 @@ Double-click `Start Korean.bat`. It opens `index.html` in a Microsoft Edge app w
 - Everything must stay free. No paid APIs or subscriptions. Audio uses the browser's built-in speech synthesis with a Korean voice.
 - Card ids are `deckId:korean`. Changing the Korean text of an existing card resets its progress, so fix typos carefully and never rename deck ids.
 - New content goes in `assets/data.js` as `[korean, romanization, english]`. Check Korean spelling, meaning and Revised Romanization against outside sources before adding, because the user is a beginner and cannot catch mistakes.
+- `KR.primer` is the Hangul reading week that comes before the course (day ids `h1` to `h6`), and `KR.pairs` holds the listening sets for the sound drill.
+- Finished course lessons add their phrases to the flashcards as deck `course` (card ids `course:korean`), skipping any phrase already in a vocabulary deck.
+- Speech recognition ("Check my speech") is optional, off by default, and the only feature that needs the internet beyond an online voice.
 - The pronunciation breakdown derives "sounds like" spellings and per-syllable romanization from the sound rules in `soundOut` in `app.js`. Words the rules get wrong go in `KR.sounds` as written to pronounced. Mouth and tongue tips are in `KR.mouth`.
 - The conversation course is `KR.course`: weeks of five lessons, each with `lines` as `[speaker, korean, romanization, english]` (the learner is speaker `B`) and `words`. Recap and test days are generated in `app.js`, with a monthly recap and test after every fourth week. Course progress is keyed by position (`w1d1`, `w1test`, `m1test`), so append new weeks and lessons rather than reordering.
 
