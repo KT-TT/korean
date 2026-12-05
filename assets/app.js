@@ -2,7 +2,27 @@
   const KEY = 'korean.v1';
   const DAY = 86400000;
   const STEPS = [0, 1, 2, 4, 8, 16, 32, 64];
-  const VIEWS = [['home', 'Home'], ['hangul', 'Hangul'], ['builder', 'Builder'], ['cards', 'Flashcards'], ['quiz', 'Quiz'], ['words', 'Words'], ['settings', 'Settings']];
+  const VIEWS = [['home', 'Home'], ['course', 'Course'], ['hangul', 'Hangul'], ['builder', 'Builder'], ['cards', 'Flashcards'], ['quiz', 'Quiz'], ['words', 'Words'], ['settings', 'Settings']];
+  const KINDS = {
+    lesson: 'A new conversation, then reading, listening, writing and speaking practice. About 20 to 25 minutes.',
+    recap: 'A look back at the week, then extra practice on the phrases you missed most.',
+    test: 'Twenty questions on this week: reading, listening, writing and speaking. The pass mark is 80 percent.',
+    mrecap: 'A look back at the whole month, then extra practice on the phrases you missed most.',
+    mtest: 'Thirty questions on the whole month: reading, listening, writing and speaking. The pass mark is 80 percent.'
+  };
+  const DAYS = [];
+  KR.course.forEach(function (w, wi) {
+    const wn = wi + 1;
+    w.lessons.forEach(function (l, li) {
+      DAYS.push({ id: 'w' + wn + 'd' + (li + 1), type: 'lesson', week: wi, lesson: li, title: l.title });
+    });
+    DAYS.push({ id: 'w' + wn + 'recap', type: 'recap', week: wi, title: 'Week ' + wn + ' recap' });
+    DAYS.push({ id: 'w' + wn + 'test', type: 'test', week: wi, title: 'Week ' + wn + ' test' });
+    if (wn % 4 === 0) {
+      DAYS.push({ id: 'm' + wn / 4 + 'recap', type: 'mrecap', week: wi, title: 'Month ' + wn / 4 + ' recap' });
+      DAYS.push({ id: 'm' + wn / 4 + 'test', type: 'mtest', week: wi, title: 'Month ' + wn / 4 + ' test' });
+    }
+  });
   const root = document.getElementById('app');
   const nav = document.getElementById('nav');
   const ALL = [];
@@ -24,17 +44,25 @@
   let voicesLoaded = false;
   let resetArmed = false;
   let message = '';
+  let course = null;
+  let rec = null;
+  let recUrl = '';
+  let recState = '';
 
   function load() {
-    const base = { cards: {}, hangul: {}, days: {}, fresh: { date: '', count: 0 }, settings: { newPerDay: 10, rom: true, rate: 0.9, decks: {} } };
+    const base = { cards: {}, hangul: {}, days: {}, fresh: { date: '', count: 0 }, course: {}, settings: { newPerDay: 10, rom: true, rate: 0.9, tiles: true, decks: {} } };
+    let out = base;
     try {
       const raw = JSON.parse(localStorage.getItem(KEY) || 'null');
       if (raw && typeof raw === 'object') {
         const settings = Object.assign(base.settings, raw.settings || {});
-        return Object.assign(base, raw, { settings: settings });
+        out = Object.assign(base, raw, { settings: settings });
       }
     } catch (e) {}
-    return base;
+    if (!out.course || typeof out.course !== 'object') out.course = {};
+    out.course.done = out.course.done || {};
+    out.course.miss = out.course.miss || {};
+    return out;
   }
 
   function save() {
@@ -113,9 +141,9 @@
     voice = ko.find(function (v) { return /natural/i.test(v.name); }) || ko[0] || null;
   }
 
-  function speak(text) {
+  function speak(text, keep) {
     if (!('speechSynthesis' in window)) return;
-    speechSynthesis.cancel();
+    if (!keep) speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(text);
     u.lang = 'ko-KR';
     if (voice) u.voice = voice;
@@ -140,8 +168,13 @@
     nav.innerHTML = VIEWS.map(function (v) {
       return '<button data-view="' + v[0] + '" class="' + (view === v[0] ? 'on' : '') + '">' + v[1] + '</button>';
     }).join('');
-    const views = { home: homeView, hangul: hangulView, builder: builderView, cards: cardsView, quiz: quizView, words: wordsView, settings: settingsView };
+    const views = { home: homeView, course: courseView, hangul: hangulView, builder: builderView, cards: cardsView, quiz: quizView, words: wordsView, settings: settingsView };
     root.innerHTML = views[view]();
+    const inp = document.getElementById('winput');
+    if (inp) {
+      inp.focus();
+      inp.setSelectionRange(inp.value.length, inp.value.length);
+    }
   }
 
   function homeView() {
@@ -173,8 +206,22 @@
       '<div class="stat"><b>' + due + '</b><span>cards due</span></div>' +
       '<div class="stat"><b>' + learned + ' / ' + ALL.length + '</b><span>words learned</span></div>' +
       '<div class="stat"><b>' + known + ' / ' + letters + '</b><span>letters known</span></div>' +
-      '</div>' + notice +
+      '</div>' + notice + lessonPanel() +
       '<div class="panel"><h2 style="margin-top:0">What to do next</h2>' + next + '</div>';
+  }
+
+  function lessonPanel() {
+    const cur = currentDay();
+    if (cur < 0) return '';
+    const doneToday = DAYS.some(function (d) {
+      const r = state.course.done[d.id];
+      return r && r.date === today();
+    });
+    return '<div class="panel"><h2 style="margin-top:0">' + (doneToday ? 'Next lesson' : 'Today\'s lesson') + '</h2>' +
+      '<p>Day ' + (cur + 1) + ' of ' + DAYS.length + ': ' + esc(DAYS[cur].title) + '</p>' +
+      (doneToday ? '<p class="dim">You have already finished a course day today. This one is ready whenever you want it.</p>' : '') +
+      '<div class="row"><button class="btn primary" data-act="cday" data-n="' + cur + '">Start day ' + (cur + 1) + '</button>' +
+      '<button class="btn" data-view="course">See the course</button></div></div>';
   }
 
   function hangulView() {
@@ -388,6 +435,472 @@
       '<button class="btn small" data-act="qexit" data-back="' + quiz.back + '">Quit</button></div>';
   }
 
+  function uniq(list) {
+    const seen = {};
+    return list.filter(function (x) {
+      if (seen[x.ko]) return false;
+      seen[x.ko] = true;
+      return true;
+    });
+  }
+
+  function lineItems(l) {
+    return uniq(l.lines.map(function (x) { return { ko: x[1], rom: x[2], en: x[3] }; }));
+  }
+
+  function lessonItems(l) {
+    return uniq(lineItems(l).concat(l.words.map(function (x) { return { ko: x[0], rom: x[1], en: x[2] }; })));
+  }
+
+  function weekItems(w) {
+    return uniq(KR.course[w].lessons.reduce(function (a, l) { return a.concat(lessonItems(l)); }, []));
+  }
+
+  function dayPool(day) {
+    if (day.type === 'lesson') return lessonItems(KR.course[day.week].lessons[day.lesson]);
+    if (day.type === 'recap' || day.type === 'test') return weekItems(day.week);
+    let all = [];
+    for (let w = day.week - 3; w <= day.week; w++) all = all.concat(weekItems(w));
+    return uniq(all);
+  }
+
+  function byMiss(list) {
+    return shuffle(list.slice()).sort(function (a, b) {
+      return (state.course.miss[b.ko] || 0) - (state.course.miss[a.ko] || 0);
+    });
+  }
+
+  function currentDay() {
+    for (let i = 0; i < DAYS.length; i++) {
+      if (!state.course.done[DAYS[i].id]) return i;
+    }
+    return -1;
+  }
+
+  function daysStudied(span) {
+    const d = new Date();
+    let n = 0;
+    for (let i = 0; i < span; i++) {
+      if (state.days[dateKey(d)]) n++;
+      d.setDate(d.getDate() - 1);
+    }
+    return n;
+  }
+
+  function norm(s) {
+    return s.replace(/[^가-힣a-zA-Z0-9]/g, '').toLowerCase();
+  }
+
+  function mcStep(mode, it, pool) {
+    const f = mode === 'en-ko' ? 'ko' : 'en';
+    const opts = [it[f]];
+    shuffle(pool.slice()).forEach(function (p) {
+      if (opts.length < 4 && p.ko !== it.ko && opts.indexOf(p[f]) < 0) opts.push(p[f]);
+    });
+    return { type: 'mc', mode: mode, item: it, a: it[f], opts: shuffle(opts) };
+  }
+
+  function writeStep(it) {
+    const clean = it.ko.replace(/[.,!?]/g, '');
+    const words = clean.split(' ').filter(Boolean);
+    const parts = words.length > 1 ? words : clean.split('');
+    return {
+      type: 'write',
+      item: it,
+      join: words.length > 1 ? ' ' : '',
+      tiles: shuffle(parts.map(function (t) { return { t: t, used: false }; }))
+    };
+  }
+
+  function sayStep(it, lines, k) {
+    return { type: 'speak', hidden: true, item: it, lines: lines, k: k };
+  }
+
+  function startDay(n) {
+    const day = DAYS[n];
+    const pool = dayPool(day);
+    const steps = [];
+    const test = day.type === 'test' || day.type === 'mtest';
+    if (day.type === 'lesson') {
+      const l = KR.course[day.week].lessons[day.lesson];
+      const wide = weekItems(day.week);
+      steps.push({ type: 'intro', lesson: l });
+      shuffle(pool.slice()).forEach(function (it) { steps.push(mcStep('ko-en', it, wide)); });
+      shuffle(pool.slice()).slice(0, 6).forEach(function (it) { steps.push(mcStep('listen', it, wide)); });
+      shuffle(pool.slice()).slice(0, 5).forEach(function (it) { steps.push(writeStep(it)); });
+      lineItems(l).forEach(function (it) { steps.push({ type: 'speak', item: it }); });
+      l.lines.forEach(function (x, k) {
+        if (x[0] === 'B') steps.push(sayStep({ ko: x[1], rom: x[2], en: x[3] }, l.lines, k));
+      });
+    } else if (test) {
+      const s = shuffle(pool.slice());
+      const plan = day.type === 'test' ? [6, 5, 4, 3, 2] : [8, 8, 6, 5, 3];
+      let at = 0;
+      ['ko-en', 'listen', 'en-ko', 'write', 'say'].forEach(function (kind, p) {
+        s.slice(at, at + plan[p]).forEach(function (it) {
+          steps.push(kind === 'write' ? writeStep(it) : kind === 'say' ? sayStep(it) : mcStep(kind, it, pool));
+        });
+        at += plan[p];
+      });
+    } else {
+      const s = byMiss(pool);
+      const k = day.type === 'recap' ? 4 : 5;
+      steps.push({ type: 'recap' });
+      s.slice(0, k * 2).forEach(function (it) { steps.push(mcStep('listen', it, pool)); });
+      s.slice(0, k).forEach(function (it) { steps.push(writeStep(it)); });
+      s.slice(k, k * 2).forEach(function (it) { steps.push(sayStep(it)); });
+    }
+    course = { n: n, day: day, steps: steps, i: 0, right: 0, total: 0, missed: [], test: test, finished: false };
+    view = 'course';
+    enter();
+    window.scrollTo(0, 0);
+  }
+
+  function enter() {
+    const s = course.steps[course.i];
+    course.pick = null;
+    course.input = '';
+    course.result = null;
+    course.shown = false;
+    clearRec();
+    if (s.type === 'write') s.tiles.forEach(function (t) { t.used = false; });
+    render();
+    if (s.type === 'mc' && s.mode === 'listen') {
+      speak(s.item.ko);
+    } else if (s.type === 'speak' && !s.hidden) {
+      speak(s.item.ko);
+    } else if (s.type === 'speak' && s.lines) {
+      let from = s.k;
+      while (from > 0 && s.lines[from - 1][0] !== 'B') from--;
+      s.lines.slice(from, s.k).forEach(function (x, i) { speak(x[1], i > 0); });
+    }
+  }
+
+  function mark(ok) {
+    const s = course.steps[course.i];
+    const miss = state.course.miss;
+    course.result = ok;
+    if (!s.retry) {
+      course.total++;
+      if (ok) course.right++;
+    }
+    if (ok) {
+      if (miss[s.item.ko] > 1) miss[s.item.ko]--;
+      else delete miss[s.item.ko];
+    } else {
+      miss[s.item.ko] = (miss[s.item.ko] || 0) + 1;
+      if (!s.retry) {
+        course.missed.push(s.item);
+        if (!course.test) course.steps.push(Object.assign({}, s, { retry: true }));
+      }
+    }
+    state.days[today()] = (state.days[today()] || 0) + 1;
+    save();
+  }
+
+  function advance() {
+    course.i++;
+    if (course.i < course.steps.length) {
+      enter();
+      window.scrollTo(0, 0);
+      return;
+    }
+    const prev = state.course.done[course.day.id];
+    const now = { score: course.right, total: course.total, date: today() };
+    if (!prev || !prev.total || now.score * prev.total >= prev.score * now.total) state.course.done[course.day.id] = now;
+    course.finished = true;
+    clearRec();
+    save();
+    render();
+    window.scrollTo(0, 0);
+  }
+
+  function pickOpt(o) {
+    const s = course.steps[course.i];
+    if (o === undefined || course.result !== null) return;
+    course.pick = o;
+    mark(o === s.a);
+    render();
+    speak(s.item.ko);
+  }
+
+  function checkWrite() {
+    const s = course.steps[course.i];
+    if (course.result !== null) return;
+    const inp = document.getElementById('winput');
+    if (inp) course.input = inp.value;
+    mark(norm(course.input) === norm(s.item.ko));
+    render();
+    speak(s.item.ko);
+  }
+
+  function reveal() {
+    course.shown = true;
+    render();
+    speak(course.steps[course.i].item.ko);
+  }
+
+  function rate(ok) {
+    mark(ok);
+    advance();
+  }
+
+  function clearRec() {
+    if (rec && rec.state === 'recording') {
+      const r = rec;
+      r.onstop = null;
+      r.stop();
+      r.stream.getTracks().forEach(function (t) { t.stop(); });
+    }
+    rec = null;
+    if (recUrl) URL.revokeObjectURL(recUrl);
+    recUrl = '';
+    recState = '';
+  }
+
+  function toggleRec() {
+    if (rec && rec.state === 'recording') {
+      rec.stop();
+      return;
+    }
+    if ('speechSynthesis' in window) speechSynthesis.cancel();
+    navigator.mediaDevices.getUserMedia({ audio: true }).then(function (stream) {
+      const chunks = [];
+      const r = new MediaRecorder(stream);
+      rec = r;
+      r.ondataavailable = function (e) { chunks.push(e.data); };
+      r.onstop = function () {
+        stream.getTracks().forEach(function (t) { t.stop(); });
+        if (recUrl) URL.revokeObjectURL(recUrl);
+        recUrl = URL.createObjectURL(new Blob(chunks, { type: r.mimeType }));
+        recState = '';
+        render();
+      };
+      r.start();
+      recState = 'rec';
+      render();
+    }).catch(function () {
+      recState = 'err';
+      render();
+    });
+  }
+
+  function recHtml() {
+    if (!navigator.mediaDevices || !window.MediaRecorder) return '';
+    return '<div class="row center"><button class="btn small' + (recState === 'rec' ? ' bad' : '') + '" data-act="rec">' + (recState === 'rec' ? 'Stop recording' : 'Record myself') + '</button>' +
+      (recUrl ? '<button class="btn small" data-act="recplay">Play my recording</button>' : '') + '</div>' +
+      (recState === 'err' ? '<div class="dim">No microphone available. Say it aloud and rate yourself.</div>' : '');
+  }
+
+  function romHtml(it) {
+    return state.settings.rom ? '<div class="rom">' + esc(it.rom) + '</div>' : '';
+  }
+
+  function koClass(ko) {
+    return 'ko' + (ko.length > 7 ? ' long' : '');
+  }
+
+  function noteHtml(it) {
+    return '<div class="dim">' + esc(it.ko + (state.settings.rom ? ' (' + it.rom + ')' : '') + ' = ' + it.en) + '</div>';
+  }
+
+  function lineHtml(x) {
+    return '<div class="line" data-act="say" data-say="' + esc(x[1]) + '"><span class="who">' + (x[0] === 'B' ? 'You' : 'A') + '</span><div>' +
+      '<div class="ko">' + esc(x[1]) + '</div>' + romHtml({ rom: x[2] }) + '<div class="dim">' + esc(x[3]) + '</div></div></div>';
+  }
+
+  function itemTable(items) {
+    return '<table>' + items.map(function (it) {
+      return '<tr class="word" data-act="say" data-say="' + esc(it.ko) + '"><td class="ko">' + esc(it.ko) + '</td>' +
+        (state.settings.rom ? '<td class="dim">' + esc(it.rom) + '</td>' : '') + '<td>' + esc(it.en) + '</td></tr>';
+    }).join('') + '</table>';
+  }
+
+  function stepLabel(s) {
+    if (s.type === 'intro') return 'Conversation';
+    if (s.type === 'recap') return 'Recap';
+    if (s.type === 'write') return 'Writing';
+    if (s.type === 'speak') return s.lines ? 'Role play' : 'Speaking';
+    return { 'ko-en': 'Reading', listen: 'Listening', 'en-ko': 'Recall' }[s.mode];
+  }
+
+  function introHtml(l) {
+    const words = l.words.map(function (x) { return { ko: x[0], rom: x[1], en: x[2] }; });
+    return '<div class="panel"><h2 style="margin-top:0">' + esc(l.goal) + '</h2><p class="dim">' + esc(l.note) + '</p></div>' +
+      '<div class="panel"><div class="deckhead"><h2 style="margin:0">Conversation</h2><button class="btn small" data-act="cplay">Play conversation</button></div>' +
+      '<p class="dim">Click a line to hear it. You will play the second speaker later.</p>' + l.lines.map(lineHtml).join('') + '</div>' +
+      '<div class="panel"><h2 style="margin-top:0">Words and phrases</h2>' + itemTable(words) + '</div>';
+  }
+
+  function recapHtml(day) {
+    const month = day.type === 'mrecap';
+    const span = month ? 30 : 7;
+    let lessons = 0;
+    let right = 0;
+    let total = 0;
+    let body = '';
+    for (let w = month ? day.week - 3 : day.week; w <= day.week; w++) {
+      if (month) body += '<div class="panel"><h2 style="margin-top:0">Week ' + (w + 1) + ': ' + esc(KR.course[w].title) + '</h2>';
+      KR.course[w].lessons.forEach(function (l, li) {
+        const r = state.course.done['w' + (w + 1) + 'd' + (li + 1)];
+        if (r) {
+          lessons++;
+          right += r.score;
+          total += r.total;
+        }
+        const score = r ? r.score + ' / ' + r.total : 'Not done';
+        if (month) {
+          body += '<p><b>' + esc(l.title) + '</b> <span class="dim">' + score + '</span><br><span class="dim">' + esc(l.note) + '</span></p>';
+        } else {
+          body += '<div class="panel"><div class="deckhead"><h2 style="margin:0">' + esc(l.title) + '</h2><span class="dim">' + score + '</span></div>' +
+            '<p class="dim">' + esc(l.note) + '</p>' + itemTable(lessonItems(l)) + '</div>';
+        }
+      });
+      if (month) {
+        const t = state.course.done['w' + (w + 1) + 'test'];
+        body += '<p><b>Week ' + (w + 1) + ' test</b> <span class="dim">' + (t ? t.score + ' / ' + t.total : 'Not done') + '</span></p></div>';
+      }
+    }
+    const hard = byMiss(dayPool(day)).filter(function (it) { return state.course.miss[it.ko]; }).slice(0, month ? 10 : 8);
+    return '<div class="stats">' +
+      '<div class="stat"><b>' + daysStudied(span) + ' / ' + span + '</b><span>days studied</span></div>' +
+      '<div class="stat"><b>' + lessons + ' / ' + (month ? 20 : 5) + '</b><span>lessons done</span></div>' +
+      '<div class="stat"><b>' + (total ? Math.round(100 * right / total) + '%' : '-') + '</b><span>lesson average</span></div>' +
+      '</div>' +
+      '<div class="panel"><h2 style="margin-top:0">Phrases to work on</h2>' +
+      (hard.length ? '<p class="dim">These are the ones you missed most. Click to hear them.</p>' + itemTable(hard) : '<p class="dim">Nothing outstanding. You have been getting these right.</p>') +
+      '</div>' + body;
+  }
+
+  function mcHtml(s, done) {
+    let prompt;
+    if (s.mode === 'listen' && !done) {
+      prompt = '<div class="prompt">Listen and choose the meaning</div><div class="row center"><button class="btn primary" data-act="say" data-say="' + esc(s.item.ko) + '">Play again</button></div>';
+    } else if (s.mode === 'en-ko') {
+      prompt = '<div class="prompt">' + esc(s.item.en) + '</div>';
+    } else {
+      prompt = '<div class="' + koClass(s.item.ko) + '">' + esc(s.item.ko) + '</div>';
+    }
+    if (done) prompt += noteHtml(s.item);
+    const opts = s.opts.map(function (o, n) {
+      let cls = 'opt';
+      if (done && o === s.a) cls += ' right';
+      else if (done && o === course.pick) cls += ' wrong';
+      return '<button class="' + cls + '" data-act="cpick" data-n="' + n + '"' + (done ? ' disabled' : '') + '>' + esc(o) + '</button>';
+    }).join('');
+    return '<div class="card" style="min-height:180px">' + prompt + '</div><div class="opts">' + opts + '</div>';
+  }
+
+  function writeHtml(s, done) {
+    let body = '<div class="dim">Write this in Korean</div><div class="prompt">' + esc(s.item.en) + '</div>';
+    if (done) {
+      body += '<div class="verdict ' + (course.result ? 'good' : 'bad') + '">' + (course.result ? 'Correct' : 'Not quite') + '</div>' +
+        '<div class="ko long">' + esc(s.item.ko) + '</div>' + romHtml(s.item) +
+        (course.result ? '' : '<div class="dim">You wrote: ' + esc(course.input || 'nothing') + '</div>') +
+        '<div class="row center"><button class="btn small" data-act="say" data-say="' + esc(s.item.ko) + '">Play again</button></div>';
+    } else {
+      body += '<input type="text" id="winput" class="text" lang="ko" autocomplete="off" spellcheck="false" value="' + esc(course.input) + '">';
+      if (state.settings.tiles) {
+        body += '<div class="pick center">' + s.tiles.map(function (t, n) {
+          return '<button data-act="tile" data-n="' + n + '"' + (t.used ? ' disabled' : '') + '>' + esc(t.t) + '</button>';
+        }).join('') + '</div>';
+      }
+    }
+    return '<div class="card">' + body + '</div>';
+  }
+
+  function speakHtml(s) {
+    const open = !s.hidden || course.shown;
+    let html = '';
+    if (s.lines) {
+      html += '<div class="panel">' + s.lines.slice(0, s.k).map(lineHtml).join('') +
+        '<div class="line"><span class="who">You</span><div class="dim">Your turn</div></div></div>';
+    }
+    let body;
+    if (open) {
+      body = (s.hidden ? '' : '<div class="dim">Listen, then say it aloud</div>') +
+        '<div class="ko long">' + esc(s.item.ko) + '</div>' + romHtml(s.item) + '<div class="en">' + esc(s.item.en) + '</div>' +
+        '<div class="row center"><button class="btn small" data-act="say" data-say="' + esc(s.item.ko) + '">Listen</button></div>';
+    } else {
+      body = '<div class="dim">Say this in Korean</div><div class="prompt">' + esc(s.item.en) + '</div>';
+    }
+    return html + '<div class="card">' + body + recHtml() + '</div>';
+  }
+
+  function resultHtml() {
+    const pct = Math.round(100 * course.right / course.total);
+    const missed = uniq(course.missed);
+    let text = 'Day complete.';
+    if (course.test) text = pct >= 80 ? 'Passed. Well done.' : 'Below the 80 percent pass mark. Look over the phrases below and take it again when you are ready.';
+    return '<div class="card"><div class="ko">' + course.right + ' / ' + course.total + '</div><div class="en">' + pct + '%</div><div class="dim">' + text + '</div>' +
+      '<div class="row center"><button class="btn primary" data-act="cback">Back to course</button><button class="btn" data-act="cday" data-n="' + course.n + '">Do it again</button></div></div>' +
+      (missed.length ? '<div class="panel"><h2 style="margin-top:0">Missed this time</h2>' + itemTable(missed) + '</div>' : '');
+  }
+
+  function courseHome() {
+    const cur = currentDay();
+    const done = DAYS.length - (cur < 0 ? 0 : DAYS.filter(function (d) { return !state.course.done[d.id]; }).length);
+    let next;
+    if (cur < 0) {
+      next = '<h2 style="margin-top:0">Course complete</h2><p>You have finished every day. Repeat any day below to keep it fresh.</p>';
+    } else {
+      next = '<h2 style="margin-top:0">Day ' + (cur + 1) + ': ' + esc(DAYS[cur].title) + '</h2><p>' + KINDS[DAYS[cur].type] + '</p>' +
+        '<div class="row"><button class="btn primary" data-act="cday" data-n="' + cur + '">Start day ' + (cur + 1) + '</button></div>';
+    }
+    let list = '';
+    DAYS.forEach(function (d, i) {
+      if (d.type === 'lesson' && d.lesson === 0) {
+        list += (i ? '</div></div>' : '') + '<div class="panel"><h2 style="margin-top:0">Week ' + (d.week + 1) + ': ' + esc(KR.course[d.week].title) + '</h2><div class="days">';
+      } else if (d.type === 'mrecap') {
+        list += '</div></div><div class="panel"><h2 style="margin-top:0">Month ' + (d.week + 1) / 4 + '</h2><div class="days">';
+      }
+      const r = state.course.done[d.id];
+      const open = r || i === cur;
+      list += '<button class="dayrow' + (r ? ' done' : i === cur ? ' now' : '') + '" data-act="cday" data-n="' + i + '"' + (open ? '' : ' disabled') + '>' +
+        '<span class="n">Day ' + (i + 1) + '</span><span class="t">' + esc(d.title) + '</span>' +
+        '<span class="s">' + (r ? r.score + ' / ' + r.total : i === cur ? 'Start' : 'Locked') + '</span></button>';
+    });
+    list += '</div></div>';
+    return '<h1>Conversation course</h1>' +
+      '<p class="dim">' + DAYS.length + ' days of basic conversation. Each week has five lessons, a recap day and a test day, and the month ends with a recap and a test. ' +
+      'A day takes about 20 to 25 minutes. Add your flashcard reviews and you have your 30 minutes.</p>' +
+      '<div class="bar"><i style="width:' + (100 * done / DAYS.length) + '%"></i></div><p class="dim">' + done + ' of ' + DAYS.length + ' days done</p>' +
+      '<div class="panel">' + next + '</div>' + list;
+  }
+
+  function courseView() {
+    if (!course) return courseHome();
+    const head = '<h1>Day ' + (course.n + 1) + ': ' + esc(course.day.title) + '</h1>';
+    if (course.finished) return head + resultHtml();
+    const s = course.steps[course.i];
+    const done = course.result !== null;
+    const quit = '<button class="btn small" data-act="cquit">Quit</button>';
+    const next = '<button class="btn primary" data-act="cnext">Next <kbd>Enter</kbd></button>';
+    let body;
+    let buttons;
+    if (s.type === 'intro') {
+      body = introHtml(s.lesson);
+      buttons = '<button class="btn primary" data-act="cnext">Start practice <kbd>Enter</kbd></button>';
+    } else if (s.type === 'recap') {
+      body = recapHtml(course.day);
+      buttons = '<button class="btn primary" data-act="cnext">Start review practice <kbd>Enter</kbd></button>';
+    } else if (s.type === 'mc') {
+      body = mcHtml(s, done);
+      buttons = done ? next : '';
+    } else if (s.type === 'write') {
+      body = writeHtml(s, done);
+      buttons = done ? next : '<button class="btn primary" data-act="wcheck">Check <kbd>Enter</kbd></button><button class="btn" data-act="wclear">Clear</button>';
+    } else {
+      body = speakHtml(s);
+      buttons = !s.hidden || course.shown
+        ? '<button class="btn bad" data-act="rate" data-ok="0">Needs practice <kbd>1</kbd></button><button class="btn good" data-act="rate" data-ok="1">Sounded right <kbd>2</kbd></button>'
+        : '<button class="btn primary" data-act="creveal">Show answer <kbd>Space</kbd></button>';
+    }
+    return head + '<div class="bar"><i style="width:' + (100 * course.i / course.steps.length) + '%"></i></div>' +
+      '<p class="dim">Step ' + (course.i + 1) + ' of ' + course.steps.length + ' · ' + stepLabel(s) + (s.retry ? ' · second try' : '') + '</p>' +
+      body + '<div class="row center">' + buttons + quit + '</div>';
+  }
+
   function wordsView() {
     return '<h1>Words</h1><p class="dim">Click a word to hear it. Untick a deck to leave it out of flashcards and quizzes.</p>' + KR.decks.map(function (d) {
       const rows = d.cards.map(function (c) {
@@ -407,6 +920,7 @@
     return '<h1>Settings</h1><div class="panel">' +
       '<div class="field"><span>New words per day</span><input type="number" min="0" max="50" data-set="newPerDay" value="' + state.settings.newPerDay + '"></div>' +
       '<div class="field"><span>Show romanization<br><span class="dim">Turn this off once you can read Hangul.</span></span><input type="checkbox" data-set="rom"' + (state.settings.rom ? ' checked' : '') + '></div>' +
+      '<div class="field"><span>Word tiles in writing exercises<br><span class="dim">Turn this off to type everything with a Korean keyboard.</span></span><input type="checkbox" data-set="tiles"' + (state.settings.tiles ? ' checked' : '') + '></div>' +
       '<div class="field"><span>Speech speed</span><input type="range" min="0.5" max="1.2" step="0.1" data-set="rate" value="' + state.settings.rate + '"></div>' +
       '<div class="field"><span>Voice</span><span class="row"><span class="dim">' + esc(voiceText) + '</span><button class="btn small" data-act="say" data-say="안녕하세요">Test</button></span></div>' +
       '</div><div class="panel">' +
@@ -485,6 +999,38 @@
         quiz = null;
         go(d.back);
         break;
+      case 'cday': startDay(Number(d.n)); break;
+      case 'cnext': advance(); break;
+      case 'cplay':
+        course.steps[course.i].lesson.lines.forEach(function (x, i) { speak(x[1], i > 0); });
+        break;
+      case 'cpick': pickOpt(course.steps[course.i].opts[Number(d.n)]); break;
+      case 'tile': {
+        const s = course.steps[course.i];
+        const t = s.tiles[Number(d.n)];
+        const inp = document.getElementById('winput');
+        if (inp) course.input = inp.value;
+        t.used = true;
+        course.input += (course.input && s.join ? ' ' : '') + t.t;
+        render();
+        break;
+      }
+      case 'wclear':
+        course.input = '';
+        course.steps[course.i].tiles.forEach(function (t) { t.used = false; });
+        render();
+        break;
+      case 'wcheck': checkWrite(); break;
+      case 'creveal': reveal(); break;
+      case 'rate': rate(d.ok === '1'); break;
+      case 'rec': toggleRec(); break;
+      case 'recplay': new Audio(recUrl).play(); break;
+      case 'cquit':
+      case 'cback':
+        clearRec();
+        course = null;
+        go('course');
+        break;
       case 'export': exportBackup(); break;
       case 'import': document.getElementById('importFile').click(); break;
       case 'reset':
@@ -493,6 +1039,8 @@
           state = load();
           session = null;
           quiz = null;
+          clearRec();
+          course = null;
           resetArmed = false;
           message = 'Progress reset.';
         } else {
@@ -514,13 +1062,43 @@
     if (k === 'qdeck') { quizDeck = el.value; return; }
     if (k === 'deck') state.settings.decks[el.dataset.id] = el.checked;
     if (k === 'rom') state.settings.rom = el.checked;
+    if (k === 'tiles') state.settings.tiles = el.checked;
     if (k === 'rate') state.settings.rate = Number(el.value);
     if (k === 'newPerDay') state.settings.newPerDay = Math.max(0, Math.min(50, Math.floor(Number(el.value) || 0)));
     save();
   });
 
+  document.addEventListener('input', function (e) {
+    if (e.target.id === 'winput' && course) course.input = e.target.value;
+  });
+
   document.addEventListener('keydown', function (e) {
+    if (e.target.id === 'winput') {
+      if (e.key === 'Enter' && !e.isComposing) {
+        e.preventDefault();
+        checkWrite();
+      }
+      return;
+    }
     if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+    if (view === 'course' && course && !course.finished) {
+      const s = course.steps[course.i];
+      const done = course.result !== null;
+      if (s.type === 'mc' && !done && ['1', '2', '3', '4'].indexOf(e.key) >= 0) {
+        pickOpt(s.opts[Number(e.key) - 1]);
+      } else if (s.type === 'speak' && s.hidden && !course.shown) {
+        if (e.key === ' ' || e.key === 'Enter') {
+          e.preventDefault();
+          reveal();
+        }
+      } else if (s.type === 'speak') {
+        if (e.key === '1' || e.key === '2') rate(e.key === '2');
+      } else if (e.key === 'Enter' && (done || s.type === 'intro' || s.type === 'recap')) {
+        e.preventDefault();
+        advance();
+      }
+      return;
+    }
     if (view === 'cards' && session && !session.finished) {
       if (!session.shown && (e.key === ' ' || e.key === 'Enter')) {
         e.preventDefault();

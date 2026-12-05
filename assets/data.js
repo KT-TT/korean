@@ -313,5 +313,418 @@ window.KR = {
         ['화이팅', 'hwaiting', 'You can do it!']
       ]
     }
+  ],
+  course: [
+    {
+      title: 'Meeting people',
+      lessons: [
+        {
+          title: 'Hello, what is your name?',
+          goal: 'Greet someone and exchange names.',
+          note: 'To say "I am X" use 저는 X + 이에요 after a consonant (톰이에요) or 예요 after a vowel (민지예요).',
+          lines: [
+            ['A', '안녕하세요.', 'annyeonghaseyo.', 'Hello.'],
+            ['B', '안녕하세요. 이름이 뭐예요?', 'annyeonghaseyo. ireumi mwoyeyo?', 'Hello. What is your name?'],
+            ['A', '저는 민지예요.', 'jeoneun minjiyeyo.', 'I am Minji.'],
+            ['B', '저는 톰이에요.', 'jeoneun tomieyo.', 'I am Tom.'],
+            ['A', '만나서 반가워요.', 'mannaseo bangawoyo.', 'Nice to meet you.'],
+            ['B', '저도 반가워요.', 'jeodo bangawoyo.', 'Nice to meet you too.']
+          ],
+          words: [
+            ['이름', 'ireum', 'Name'],
+            ['저', 'jeo', 'I (polite)'],
+            ['네', 'ne', 'Yes'],
+            ['아니요', 'aniyo', 'No']
+          ]
+        },
+        {
+          title: 'Where are you from?',
+          goal: 'Say where you are from and where you live.',
+          note: '에서 means from or at. Add 씨 after a name to be polite. X는요? means "how about X?".',
+          lines: [
+            ['A', '어디에서 왔어요?', 'eodieseo wasseoyo?', 'Where are you from?'],
+            ['B', '저는 영국에서 왔어요.', 'jeoneun yeonggugeseo wasseoyo.', 'I am from the UK.'],
+            ['A', '아, 그래요? 영국 사람이에요?', 'a, geuraeyo? yeongguk saramieyo?', 'Oh, really? Are you British?'],
+            ['B', '네, 영국 사람이에요. 민지 씨는요?', 'ne, yeongguk saramieyo. minji ssineunyo?', 'Yes, I am British. How about you, Minji?'],
+            ['A', '저는 한국 사람이에요.', 'jeoneun hanguk saramieyo.', 'I am Korean.'],
+            ['B', '서울에 살아요?', 'seoure sarayo?', 'Do you live in Seoul?'],
+            ['A', '네, 서울에 살아요.', 'ne, seoure sarayo.', 'Yes, I live in Seoul.']
+          ],
+          words: [
+            ['미국', 'miguk', 'USA'],
+            ['호주', 'hoju', 'Australia'],
+            ['캐나다', 'kaenada', 'Canada'],
+            ['나라', 'nara', 'Country']
+          ]
+        },
+        {
+          title: 'What do you do?',
+          goal: 'Talk about jobs and where you work.',
+          note: 'Place + 에서 + verb says where an action happens: 은행에서 일해요, I work at a bank.',
+          lines: [
+            ['A', '무슨 일을 해요?', 'museun ireul haeyo?', 'What work do you do?'],
+            ['B', '저는 회사원이에요.', 'jeoneun hoesawonieyo.', 'I am an office worker.'],
+            ['A', '어디에서 일해요?', 'eodieseo ilhaeyo?', 'Where do you work?'],
+            ['B', '은행에서 일해요. 민지 씨는 학생이에요?', 'eunhaengeseo ilhaeyo. minji ssineun haksaengieyo?', 'I work at a bank. Are you a student, Minji?'],
+            ['A', '아니요, 저는 선생님이에요.', 'aniyo, jeoneun seonsaengnimieyo.', 'No, I am a teacher.'],
+            ['B', '와, 멋있어요!', 'wa, meosisseoyo!', 'Wow, that is cool!']
+          ],
+          words: [
+            ['의사', 'uisa', 'Doctor'],
+            ['요리사', 'yorisa', 'Cook'],
+            ['대학생', 'daehaksaeng', 'University student'],
+            ['직업', 'jigeop', 'Job']
+          ]
+        },
+        {
+          title: 'How have you been?',
+          goal: 'Ask how someone is and say how you feel.',
+          note: '도 means too: 저도, me too. 어때요? asks "how is it?" about anything.',
+          lines: [
+            ['A', '오랜만이에요! 잘 지냈어요?', 'oraenmanieyo! jal jinaesseoyo?', 'Long time no see! Have you been well?'],
+            ['B', '네, 잘 지냈어요. 민지 씨는요?', 'ne, jal jinaesseoyo. minji ssineunyo?', 'Yes, I have been well. And you, Minji?'],
+            ['A', '저도 잘 지냈어요. 요즘 바빠요?', 'jeodo jal jinaesseoyo. yojeum bappayo?', 'I have been well too. Are you busy these days?'],
+            ['B', '네, 조금 바빠요.', 'ne, jogeum bappayo.', 'Yes, a little busy.'],
+            ['A', '오늘 기분이 어때요?', 'oneul gibuni eottaeyo?', 'How do you feel today?'],
+            ['B', '아주 좋아요.', 'aju joayo.', 'Very good.']
+          ],
+          words: [
+            ['피곤해요', 'pigonhaeyo', 'I am tired'],
+            ['행복해요', 'haengbokaeyo', 'I am happy'],
+            ['요즘', 'yojeum', 'These days'],
+            ['조금', 'jogeum', 'A little']
+          ]
+        },
+        {
+          title: 'Thanks, sorry and goodbye',
+          goal: 'Apologise, thank someone and say goodbye.',
+          note: '합니다 endings such as 감사합니다 are more formal than 요 endings. Both are polite.',
+          lines: [
+            ['A', '늦어서 죄송합니다.', 'neujeoseo joesonghamnida.', 'I am sorry I am late.'],
+            ['B', '괜찮아요.', 'gwaenchanayo.', 'It is okay.'],
+            ['A', '이거 선물이에요.', 'igeo seonmurieyo.', 'This is a present.'],
+            ['B', '정말 감사합니다!', 'jeongmal gamsahamnida!', 'Thank you so much!'],
+            ['A', '아니에요.', 'anieyo.', 'You are welcome.'],
+            ['B', '그럼 내일 봐요.', 'geureom naeil bwayo.', 'Then see you tomorrow.'],
+            ['A', '네, 안녕히 가세요.', 'ne, annyeonghi gaseyo.', 'Okay, goodbye.']
+          ],
+          words: [
+            ['또 만나요', 'tto mannayo', 'See you again'],
+            ['선물', 'seonmul', 'Present'],
+            ['정말', 'jeongmal', 'Really'],
+            ['안녕히 계세요', 'annyeonghi gyeseyo', 'Goodbye (to someone staying)']
+          ]
+        }
+      ]
+    },
+    {
+      title: 'Food and shopping',
+      lessons: [
+        {
+          title: 'What is this?',
+          goal: 'Ask what things are and describe them.',
+          note: '이 is this, 그 is that near the listener, 저 is that over there. 이게 and 그건 are short spoken forms of 이것이 and 그것은.',
+          lines: [
+            ['A', '이게 뭐예요?', 'ige mwoyeyo?', 'What is this?'],
+            ['B', '그건 김밥이에요.', 'geugeon gimbabieyo.', 'That is gimbap.'],
+            ['A', '저건 뭐예요?', 'jeogeon mwoyeyo?', 'What is that over there?'],
+            ['B', '저건 떡볶이예요.', 'jeogeon tteokbokkiyeyo.', 'That over there is tteokbokki.'],
+            ['A', '떡볶이는 매워요?', 'tteokbokkineun maewoyo?', 'Is tteokbokki spicy?'],
+            ['B', '네, 조금 매워요. 하지만 맛있어요.', 'ne, jogeum maewoyo. hajiman masisseoyo.', 'Yes, it is a little spicy. But it is delicious.']
+          ],
+          words: [
+            ['이거', 'igeo', 'This thing'],
+            ['그거', 'geugeo', 'That thing (near you)'],
+            ['저거', 'jeogeo', 'That thing (over there)'],
+            ['매워요', 'maewoyo', 'It is spicy']
+          ]
+        },
+        {
+          title: 'What do you like?',
+          goal: 'Talk about what you like and do not like.',
+          note: '을 after a consonant or 를 after a vowel marks the thing the verb acts on. Put 안 before a verb to make it negative.',
+          lines: [
+            ['A', '한국 음식 좋아해요?', 'hanguk eumsik joahaeyo?', 'Do you like Korean food?'],
+            ['B', '네, 아주 좋아해요.', 'ne, aju joahaeyo.', 'Yes, I like it a lot.'],
+            ['A', '뭐를 제일 좋아해요?', 'mworeul jeil joahaeyo?', 'What do you like the most?'],
+            ['B', '불고기를 제일 좋아해요.', 'bulgogireul jeil joahaeyo.', 'I like bulgogi the most.'],
+            ['A', '김치도 좋아해요?', 'gimchido joahaeyo?', 'Do you like kimchi too?'],
+            ['B', '아니요, 김치는 안 좋아해요.', 'aniyo, gimchineun an joahaeyo.', 'No, I do not like kimchi.']
+          ],
+          words: [
+            ['싫어해요', 'sireohaeyo', 'Dislike'],
+            ['제일', 'jeil', 'The most'],
+            ['안', 'an', 'Not'],
+            ['음식', 'eumsik', 'Food']
+          ]
+        },
+        {
+          title: 'At a cafe',
+          goal: 'Order a drink.',
+          note: 'Thing + 주세요 is the simplest way to order. Count cups with native numbers: 한 잔, 두 잔, 세 잔.',
+          lines: [
+            ['A', '어서 오세요. 주문하시겠어요?', 'eoseo oseyo. jumunhasigesseoyo?', 'Welcome. Would you like to order?'],
+            ['B', '아메리카노 한 잔 주세요.', 'amerikano han jan juseyo.', 'One americano, please.'],
+            ['A', '따뜻한 걸로 드릴까요?', 'ttatteutan geollo deurilkkayo?', 'Would you like it hot?'],
+            ['B', '아니요, 아이스로 주세요.', 'aniyo, aiseuro juseyo.', 'No, iced please.'],
+            ['A', '여기서 드세요?', 'yeogiseo deuseyo?', 'Are you having it here?'],
+            ['B', '아니요, 가져갈게요.', 'aniyo, gajyeogalgeyo.', 'No, I will take it out.']
+          ],
+          words: [
+            ['커피', 'keopi', 'Coffee'],
+            ['한 잔', 'han jan', 'One cup'],
+            ['두 잔', 'du jan', 'Two cups'],
+            ['차가운', 'chagaun', 'Cold (drink or food)'],
+            ['따뜻한', 'ttatteutan', 'Warm']
+          ]
+        },
+        {
+          title: 'At a restaurant',
+          goal: 'Get a table, order food and ask for the bill.',
+          note: '하고 joins two nouns like "and". 좀 softens a request, a little like "could you".',
+          lines: [
+            ['A', '몇 분이세요?', 'myeot buniseyo?', 'How many people?'],
+            ['B', '두 명이에요.', 'du myeongieyo.', 'Two people.'],
+            ['A', '이쪽으로 앉으세요.', 'ijjogeuro anjeuseyo.', 'Please sit this way.'],
+            ['B', '메뉴 좀 주세요.', 'menyu jom juseyo.', 'Please give me the menu.'],
+            ['A', '뭐 드시겠어요?', 'mwo deusigesseoyo?', 'What would you like to eat?'],
+            ['B', '비빔밥 하나하고 물 주세요.', 'bibimbap hanahago mul juseyo.', 'One bibimbap and water, please.'],
+            ['B', '계산해 주세요.', 'gyesanhae juseyo.', 'The bill, please.']
+          ],
+          words: [
+            ['여기요', 'yeogiyo', 'Excuse me (calling staff)'],
+            ['맛있어요', 'masisseoyo', 'It is delicious'],
+            ['하나 더 주세요', 'hana deo juseyo', 'One more, please'],
+            ['메뉴', 'menyu', 'Menu']
+          ]
+        },
+        {
+          title: 'Shopping',
+          goal: 'Ask the price and pay.',
+          note: 'Prices use Sino-Korean numbers: 만 is 10,000 and 천 is 1,000, so 만 오천 원 is 15,000 won.',
+          lines: [
+            ['A', '어서 오세요. 뭐 찾으세요?', 'eoseo oseyo. mwo chajeuseyo?', 'Welcome. What are you looking for?'],
+            ['B', '이 모자 얼마예요?', 'i moja eolmayeyo?', 'How much is this hat?'],
+            ['A', '만 오천 원이에요.', 'man ocheon wonieyo.', 'It is 15,000 won.'],
+            ['B', '너무 비싸요. 좀 깎아 주세요.', 'neomu bissayo. jom kkakka juseyo.', 'It is too expensive. Please give me a discount.'],
+            ['A', '그럼 만 원에 드릴게요.', 'geureom man wone deurilgeyo.', 'Then I will give it to you for 10,000 won.'],
+            ['B', '좋아요. 이거 주세요. 카드 돼요?', 'joayo. igeo juseyo. kadeu dwaeyo?', 'Good. I will take this. Can I pay by card?'],
+            ['A', '네, 됩니다.', 'ne, doemnida.', 'Yes, you can.']
+          ],
+          words: [
+            ['원', 'won', 'Won (Korean money)'],
+            ['싸요', 'ssayo', 'It is cheap'],
+            ['현금', 'hyeongeum', 'Cash'],
+            ['영수증', 'yeongsujeung', 'Receipt']
+          ]
+        }
+      ]
+    },
+    {
+      title: 'Getting around and making plans',
+      lessons: [
+        {
+          title: 'Where is it?',
+          goal: 'Ask where places are and understand the answer.',
+          note: 'Place + 에 있어요 says where something is. Position words go after the noun: 카페 옆에, next to the cafe.',
+          lines: [
+            ['B', '실례합니다. 화장실이 어디예요?', 'sillyehamnida. hwajangsiri eodiyeyo?', 'Excuse me. Where is the bathroom?'],
+            ['A', '저기 있어요. 카페 옆에 있어요.', 'jeogi isseoyo. kape yeope isseoyo.', 'It is over there. It is next to the cafe.'],
+            ['B', '지하철역은 어디에 있어요?', 'jihacheollyeogeun eodie isseoyo?', 'Where is the subway station?'],
+            ['A', '은행 앞에 있어요.', 'eunhaeng ape isseoyo.', 'It is in front of the bank.'],
+            ['B', '여기에서 멀어요?', 'yeogieseo meoreoyo?', 'Is it far from here?'],
+            ['A', '아니요, 가까워요.', 'aniyo, gakkawoyo.', 'No, it is close.']
+          ],
+          words: [
+            ['옆', 'yeop', 'Beside'],
+            ['앞', 'ap', 'Front'],
+            ['뒤', 'dwi', 'Behind'],
+            ['편의점', 'pyeonuijeom', 'Convenience store']
+          ]
+        },
+        {
+          title: 'Taking a taxi',
+          goal: 'Tell a driver where to go and ask how long it takes.',
+          note: '으로 after a consonant or 로 after a vowel shows direction. Verb + 주세요 asks someone to do something for you.',
+          lines: [
+            ['A', '어디로 가세요?', 'eodiro gaseyo?', 'Where are you going?'],
+            ['B', '서울역으로 가 주세요.', 'seoullyeogeuro ga juseyo.', 'Please go to Seoul Station.'],
+            ['A', '네, 알겠습니다.', 'ne, algetseumnida.', 'Okay, understood.'],
+            ['B', '얼마나 걸려요?', 'eolmana geollyeoyo?', 'How long does it take?'],
+            ['A', '이십 분쯤 걸려요.', 'isip bunjjeum geollyeoyo.', 'It takes about twenty minutes.'],
+            ['B', '여기서 세워 주세요.', 'yeogiseo sewo juseyo.', 'Please stop here.']
+          ],
+          words: [
+            ['왼쪽', 'oenjjok', 'Left'],
+            ['오른쪽', 'oreunjjok', 'Right'],
+            ['직진', 'jikjin', 'Straight ahead'],
+            ['버스', 'beoseu', 'Bus'],
+            ['지하철', 'jihacheol', 'Subway']
+          ]
+        },
+        {
+          title: 'What time is it?',
+          goal: 'Ask and tell the time.',
+          note: 'Hours use native numbers (한 시, 두 시, 세 시, 네 시) and minutes use Sino-Korean numbers (십 분, 이십 분). 반 means half past.',
+          lines: [
+            ['A', '지금 몇 시예요?', 'jigeum myeot siyeyo?', 'What time is it now?'],
+            ['B', '세 시 반이에요.', 'se si banieyo.', 'It is half past three.'],
+            ['A', '수업은 몇 시에 시작해요?', 'sueobeun myeot sie sijakaeyo?', 'What time does the class start?'],
+            ['B', '네 시에 시작해요.', 'ne sie sijakaeyo.', 'It starts at four.'],
+            ['A', '몇 시에 끝나요?', 'myeot sie kkeunnayo?', 'What time does it finish?'],
+            ['B', '여섯 시에 끝나요.', 'yeoseot sie kkeunnayo.', 'It finishes at six.']
+          ],
+          words: [
+            ['한 시', 'han si', 'One o\'clock'],
+            ['두 시', 'du si', 'Two o\'clock'],
+            ['분', 'bun', 'Minute'],
+            ['오전', 'ojeon', 'Morning (a.m.)'],
+            ['오후', 'ohu', 'Afternoon (p.m.)']
+          ]
+        },
+        {
+          title: 'What are you doing tomorrow?',
+          goal: 'Talk about plans.',
+          note: 'Verb stem + ㄹ 거예요 or 을 거예요 talks about the future: 보다 becomes 볼 거예요, I will watch.',
+          lines: [
+            ['A', '내일 뭐 해요?', 'naeil mwo haeyo?', 'What are you doing tomorrow?'],
+            ['B', '친구를 만나요.', 'chingureul mannayo.', 'I am meeting a friend.'],
+            ['A', '주말에는 뭐 할 거예요?', 'jumareneun mwo hal geoyeyo?', 'What will you do on the weekend?'],
+            ['B', '집에서 쉴 거예요.', 'jibeseo swil geoyeyo.', 'I will rest at home.'],
+            ['A', '저는 영화를 볼 거예요.', 'jeoneun yeonghwareul bol geoyeyo.', 'I am going to watch a movie.'],
+            ['B', '재미있겠어요!', 'jaemiitgesseoyo!', 'That sounds fun!']
+          ],
+          words: [
+            ['영화', 'yeonghwa', 'Movie'],
+            ['쉬어요', 'swieoyo', 'Rest'],
+            ['만나요', 'mannayo', 'Meet'],
+            ['다음 주', 'daeum ju', 'Next week']
+          ]
+        },
+        {
+          title: 'Shall we meet?',
+          goal: 'Invite someone and agree a time and place.',
+          note: 'Verb stem + ㄹ까요? or 을까요? means "shall we?": 먹다 becomes 먹을까요?, shall we eat?',
+          lines: [
+            ['A', '토요일에 시간 있어요?', 'toyoire sigan isseoyo?', 'Do you have time on Saturday?'],
+            ['B', '네, 있어요. 왜요?', 'ne, isseoyo. waeyo?', 'Yes, I do. Why?'],
+            ['A', '같이 저녁 먹을까요?', 'gachi jeonyeok meogeulkkayo?', 'Shall we have dinner together?'],
+            ['B', '좋아요! 어디에서 만날까요?', 'joayo! eodieseo mannalkkayo?', 'Sounds good! Where shall we meet?'],
+            ['A', '강남역에서 일곱 시에 만나요.', 'gangnamyeogeseo ilgop sie mannayo.', 'Let us meet at Gangnam Station at seven.'],
+            ['B', '네, 그때 봐요.', 'ne, geuttae bwayo.', 'Okay, see you then.']
+          ],
+          words: [
+            ['같이', 'gachi', 'Together'],
+            ['약속', 'yaksok', 'Appointment / plans'],
+            ['미안해요, 약속이 있어요', 'mianhaeyo, yaksogi isseoyo', 'Sorry, I have plans'],
+            ['점심', 'jeomsim', 'Lunch']
+          ]
+        }
+      ]
+    },
+    {
+      title: 'Talking about yourself',
+      lessons: [
+        {
+          title: 'Family',
+          goal: 'Talk about your family and ages.',
+          note: 'Count people with 명 and age with 살, both with native numbers: 네 명, four people. Twenty years old is 스무 살.',
+          lines: [
+            ['A', '가족이 몇 명이에요?', 'gajogi myeot myeongieyo?', 'How many people are in your family?'],
+            ['B', '네 명이에요. 부모님하고 동생이 있어요.', 'ne myeongieyo. bumonimhago dongsaengi isseoyo.', 'Four people. I have my parents and a younger sibling.'],
+            ['A', '동생은 몇 살이에요?', 'dongsaengeun myeot sarieyo?', 'How old is your younger sibling?'],
+            ['B', '스무 살이에요.', 'seumu sarieyo.', 'Twenty years old.'],
+            ['A', '결혼했어요?', 'gyeolhonhaesseoyo?', 'Are you married?'],
+            ['B', '아니요, 아직 안 했어요.', 'aniyo, ajik an haesseoyo.', 'No, not yet.']
+          ],
+          words: [
+            ['부모님', 'bumonim', 'Parents'],
+            ['형제', 'hyeongje', 'Siblings'],
+            ['남편', 'nampyeon', 'Husband'],
+            ['아내', 'anae', 'Wife'],
+            ['살', 'sal', 'Years old']
+          ]
+        },
+        {
+          title: 'Hobbies',
+          goal: 'Talk about what you do in your free time.',
+          note: '마다 means every: 주말마다, every weekend. Verb stem + 는 것 turns a verb into a noun: 요리하는 것, cooking.',
+          lines: [
+            ['A', '취미가 뭐예요?', 'chwimiga mwoyeyo?', 'What is your hobby?'],
+            ['B', '저는 음악을 자주 들어요.', 'jeoneun eumageul jaju deureoyo.', 'I often listen to music.'],
+            ['A', '운동도 해요?', 'undongdo haeyo?', 'Do you exercise too?'],
+            ['B', '네, 주말마다 축구를 해요.', 'ne, jumalmada chukgureul haeyo.', 'Yes, I play football every weekend.'],
+            ['A', '저는 요리하는 것을 좋아해요.', 'jeoneun yorihaneun geoseul joahaeyo.', 'I like cooking.'],
+            ['B', '다음에 같이 요리해요!', 'daeume gachi yorihaeyo!', 'Let us cook together next time!']
+          ],
+          words: [
+            ['취미', 'chwimi', 'Hobby'],
+            ['운동', 'undong', 'Exercise'],
+            ['여행', 'yeohaeng', 'Travel'],
+            ['책을 읽어요', 'chaegeul ilgeoyo', 'I read books'],
+            ['가끔', 'gakkeum', 'Sometimes']
+          ]
+        },
+        {
+          title: 'What did you do yesterday?',
+          goal: 'Talk about the past.',
+          note: 'For the past, 아요 becomes 았어요 and 어요 becomes 었어요: 먹어요 becomes 먹었어요, 봐요 becomes 봤어요, 해요 becomes 했어요.',
+          lines: [
+            ['A', '어제 뭐 했어요?', 'eoje mwo haesseoyo?', 'What did you do yesterday?'],
+            ['B', '친구하고 영화를 봤어요.', 'chinguhago yeonghwareul bwasseoyo.', 'I watched a movie with a friend.'],
+            ['A', '재미있었어요?', 'jaemiisseosseoyo?', 'Was it fun?'],
+            ['B', '네, 정말 재미있었어요.', 'ne, jeongmal jaemiisseosseoyo.', 'Yes, it was really fun.'],
+            ['A', '저녁은 뭐 먹었어요?', 'jeonyeogeun mwo meogeosseoyo?', 'What did you eat for dinner?'],
+            ['B', '삼겹살을 먹었어요.', 'samgyeopsareul meogeosseoyo.', 'I ate grilled pork belly.']
+          ],
+          words: [
+            ['갔어요', 'gasseoyo', 'Went'],
+            ['샀어요', 'sasseoyo', 'Bought'],
+            ['마셨어요', 'masyeosseoyo', 'Drank'],
+            ['지난주', 'jinanju', 'Last week']
+          ]
+        },
+        {
+          title: 'The weather',
+          goal: 'Make small talk about the weather.',
+          note: '이 after a consonant or 가 after a vowel marks the subject: 비가 와요 is literally "rain comes".',
+          lines: [
+            ['A', '오늘 날씨가 어때요?', 'oneul nalssiga eottaeyo?', 'How is the weather today?'],
+            ['B', '비가 와요. 조금 추워요.', 'biga wayo. jogeum chuwoyo.', 'It is raining. It is a little cold.'],
+            ['A', '우산 있어요?', 'usan isseoyo?', 'Do you have an umbrella?'],
+            ['B', '아니요, 없어요.', 'aniyo, eopseoyo.', 'No, I do not.'],
+            ['A', '내일은 날씨가 좋을 거예요.', 'naeireun nalssiga joeul geoyeyo.', 'The weather will be good tomorrow.'],
+            ['B', '다행이에요!', 'dahaengieyo!', 'That is a relief!']
+          ],
+          words: [
+            ['날씨', 'nalssi', 'Weather'],
+            ['눈이 와요', 'nuni wayo', 'It is snowing'],
+            ['더워요', 'deowoyo', 'It is hot'],
+            ['맑아요', 'malgayo', 'It is clear and sunny'],
+            ['우산', 'usan', 'Umbrella']
+          ]
+        },
+        {
+          title: 'When you do not understand',
+          goal: 'Keep a conversation going when it gets hard.',
+          note: 'These rescue phrases are worth knowing by heart. 한국어로 means "in Korean".',
+          lines: [
+            ['A', '한국어를 잘하시네요!', 'hangugeoreul jalhasineyo!', 'You speak Korean well!'],
+            ['B', '아니에요. 아직 잘 못해요.', 'anieyo. ajik jal mothaeyo.', 'Not really. I still cannot speak it well.'],
+            ['A', '한국어를 얼마나 공부했어요?', 'hangugeoreul eolmana gongbuhaesseoyo?', 'How long have you studied Korean?'],
+            ['B', '한 달 공부했어요.', 'han dal gongbuhaesseoyo.', 'I have studied for one month.'],
+            ['A', '한국 생활은 어때요?', 'hanguk saenghwareun eottaeyo?', 'How is life in Korea?'],
+            ['B', '죄송해요, 천천히 말해 주세요.', 'joesonghaeyo, cheoncheonhi malhae juseyo.', 'Sorry, please speak slowly.']
+          ],
+          words: [
+            ['다시 말해 주세요', 'dasi malhae juseyo', 'Please say that again'],
+            ['무슨 뜻이에요?', 'museun tteusieyo?', 'What does it mean?'],
+            ['한국어로 뭐예요?', 'hangugeoro mwoyeyo?', 'What is it in Korean?'],
+            ['이해했어요', 'ihaehaesseoyo', 'I understood'],
+            ['모르겠어요', 'moreugesseoyo', 'I do not understand']
+          ]
+        }
+      ]
+    }
   ]
 };
