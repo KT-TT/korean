@@ -10,6 +10,19 @@
     mrecap: 'A look back at the whole month, then extra practice on the phrases you missed most.',
     mtest: 'Thirty questions on the whole month: reading, listening, writing and speaking. The pass mark is 80 percent.'
   };
+  const CHO = KR.initials.map(function (x) { return x[0]; });
+  const JUNG = KR.vowels.map(function (x) { return x[0]; });
+  const JONG = ['', 'ㄱ', 'ㄲ', 'ㄳ', 'ㄴ', 'ㄵ', 'ㄶ', 'ㄷ', 'ㄹ', 'ㄺ', 'ㄻ', 'ㄼ', 'ㄽ', 'ㄾ', 'ㄿ', 'ㅀ', 'ㅁ', 'ㅂ', 'ㅄ', 'ㅅ', 'ㅆ', 'ㅇ', 'ㅈ', 'ㅊ', 'ㅋ', 'ㅌ', 'ㅍ', 'ㅎ'];
+  const REP = {
+    'ㄱ': 'ㄱ', 'ㄲ': 'ㄱ', 'ㅋ': 'ㄱ', 'ㄳ': 'ㄱ', 'ㄺ': 'ㄱ', 'ㄴ': 'ㄴ', 'ㄵ': 'ㄴ', 'ㄶ': 'ㄴ',
+    'ㄷ': 'ㄷ', 'ㅅ': 'ㄷ', 'ㅆ': 'ㄷ', 'ㅈ': 'ㄷ', 'ㅊ': 'ㄷ', 'ㅌ': 'ㄷ', 'ㅎ': 'ㄷ',
+    'ㄹ': 'ㄹ', 'ㄼ': 'ㄹ', 'ㄽ': 'ㄹ', 'ㄾ': 'ㄹ', 'ㅀ': 'ㄹ', 'ㅁ': 'ㅁ', 'ㄻ': 'ㅁ',
+    'ㅂ': 'ㅂ', 'ㅍ': 'ㅂ', 'ㅄ': 'ㅂ', 'ㄿ': 'ㅂ', 'ㅇ': 'ㅇ'
+  };
+  const SPLIT = { 'ㄳ': 'ㄱㅅ', 'ㄵ': 'ㄴㅈ', 'ㄶ': 'ㄴㅎ', 'ㄺ': 'ㄹㄱ', 'ㄻ': 'ㄹㅁ', 'ㄼ': 'ㄹㅂ', 'ㄽ': 'ㄹㅅ', 'ㄾ': 'ㄹㅌ', 'ㄿ': 'ㄹㅍ', 'ㅀ': 'ㄹㅎ', 'ㅄ': 'ㅂㅅ' };
+  const ASP = { 'ㄱ': 'ㅋ', 'ㄷ': 'ㅌ', 'ㅂ': 'ㅍ', 'ㅈ': 'ㅊ' };
+  const NASAL = { 'ㄱ': 'ㅇ', 'ㄷ': 'ㄴ', 'ㅂ': 'ㅁ' };
+  const ENDS = { 'ㄱ': 'k', 'ㄴ': 'n', 'ㄷ': 't', 'ㄹ': 'l', 'ㅁ': 'm', 'ㅂ': 'p', 'ㅇ': 'ng' };
   const DAYS = [];
   KR.course.forEach(function (w, wi) {
     const wn = wi + 1;
@@ -48,6 +61,7 @@
   let rec = null;
   let recUrl = '';
   let recState = '';
+  let bd = null;
 
   function load() {
     const base = { cards: {}, hangul: {}, days: {}, fresh: { date: '', count: 0 }, course: {}, settings: { newPerDay: 10, rom: true, rate: 0.9, tiles: true, decks: {} } };
@@ -141,14 +155,128 @@
     voice = ko.find(function (v) { return /natural/i.test(v.name); }) || ko[0] || null;
   }
 
-  function speak(text, keep) {
+  function speak(text, keep, rate) {
     if (!('speechSynthesis' in window)) return;
     if (!keep) speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(text);
     u.lang = 'ko-KR';
     if (voice) u.voice = voice;
-    u.rate = state.settings.rate;
+    u.rate = rate || state.settings.rate;
     speechSynthesis.speak(u);
+  }
+
+  function soundOut(word) {
+    Object.keys(KR.sounds).forEach(function (k) {
+      word = word.split(k).join(KR.sounds[k]);
+    });
+    const s = [];
+    for (let n = 0; n < word.length; n++) {
+      const code = word.charCodeAt(n) - 0xAC00;
+      if (code >= 0 && code <= 11171) s.push({ i: CHO[Math.floor(code / 588)], v: JUNG[Math.floor(code % 588 / 28)], f: JONG[code % 28] });
+    }
+    for (let n = 0; n < s.length; n++) {
+      const a = s[n];
+      const b = s[n + 1];
+      if (!a.f) continue;
+      const pair = SPLIT[a.f];
+      const first = pair ? pair[0] : '';
+      const last = pair ? pair[1] : a.f;
+      if (b && b.i === 'ㅇ') {
+        if (a.f === 'ㅇ') continue;
+        let keep = first;
+        let move = last;
+        if (move === 'ㅎ') {
+          move = keep;
+          keep = '';
+        }
+        if (b.v === 'ㅣ' && move === 'ㄷ') move = 'ㅈ';
+        if (b.v === 'ㅣ' && move === 'ㅌ') move = 'ㅊ';
+        a.f = keep;
+        if (move) b.i = move;
+        continue;
+      }
+      if (b && b.i === 'ㅎ' && last !== 'ㅎ') {
+        const src = last === 'ㅈ' ? 'ㅈ' : REP[last];
+        if (ASP[src]) {
+          b.i = ASP[src];
+          a.f = first;
+          continue;
+        }
+      }
+      if (b && last === 'ㅎ') {
+        if (ASP[b.i] || b.i === 'ㅅ') {
+          b.i = ASP[b.i] || 'ㅆ';
+          a.f = first;
+          continue;
+        }
+        if (b.i === 'ㄴ') a.f = first || 'ㄴ';
+      }
+      a.f = REP[a.f];
+      if (!b) continue;
+      if (b.i === 'ㄴ' || b.i === 'ㅁ') {
+        a.f = NASAL[a.f] || a.f;
+        if (a.f === 'ㄹ' && b.i === 'ㄴ') b.i = 'ㄹ';
+      } else if (b.i === 'ㄹ') {
+        if (a.f === 'ㄴ') {
+          a.f = 'ㄹ';
+        } else if (a.f !== 'ㄹ') {
+          b.i = 'ㄴ';
+          a.f = NASAL[a.f] || a.f;
+        }
+      }
+    }
+    s.forEach(function (x, n) {
+      const ci = CHO.indexOf(x.i);
+      const vi = JUNG.indexOf(x.v);
+      x.ch = String.fromCharCode(0xAC00 + (ci * 21 + vi) * 28 + JONG.indexOf(x.f));
+      x.ri = x.i === 'ㄹ' && n > 0 && s[n - 1].f === 'ㄹ' ? 'l' : KR.initials[ci][1];
+      x.rom = x.ri + KR.vowels[vi][1] + (ENDS[x.f] || '');
+    });
+    return s;
+  }
+
+  function openBreakdown(text) {
+    const words = text.split(' ').map(soundOut).filter(function (w) { return w.length; });
+    if (!words.length) return;
+    const flat = words.reduce(function (a, w) { return a.concat(w); }, []);
+    const said = words.map(function (w) { return w.map(function (x) { return x.ch; }).join(''); }).join(' ');
+    const written = text.replace(/[^가-힣 ]/g, '').replace(/ +/g, ' ').trim();
+    bd = { text: text, words: words, flat: flat, said: said, shifted: said !== written, pick: 0 };
+    render();
+    speak(text);
+  }
+
+  function partHtml(ch, rom, tip) {
+    return '<div class="part"><b class="ko">' + ch + '</b><div><span class="rom">' + esc(rom || 'silent') + '</span><div>' + esc(tip || '') + '</div></div></div>';
+  }
+
+  function breakdownHtml() {
+    let n = 0;
+    const chips = bd.words.map(function (w) {
+      return '<span class="wordgrp">' + w.map(function (x) {
+        const k = n++;
+        return '<button class="syl' + (bd.pick === k ? ' on' : '') + '" data-act="bdpick" data-n="' + k + '"><span class="ko">' + x.ch + '</span><span class="rom">' + esc(x.rom) + '</span></button>';
+      }).join('') + '</span>';
+    }).join('');
+    const x = bd.flat[bd.pick];
+    return '<div class="shade" data-act="bdclose"></div><div class="sheet">' +
+      '<div class="deckhead"><h2 style="margin:0">Pronunciation</h2><button class="btn small" data-act="bdclose">Close <kbd>Esc</kbd></button></div>' +
+      '<div class="ko whole">' + esc(bd.text) + '</div>' +
+      (bd.shifted ? '<p>Sounds like <b class="ko">' + esc(bd.said) + '</b><br><span class="dim">Sounds shift where syllables meet. A final consonant slides onto a following vowel, and some consonants soften or merge with the one after them.</span></p>' : '') +
+      '<div class="row"><button class="btn small primary" data-act="say" data-say="' + esc(bd.text) + '">Play</button>' +
+      '<button class="btn small" data-act="bdslow">Play slowly</button>' +
+      '<button class="btn small" data-act="bdsyl">Play one syllable at a time</button></div>' +
+      '<p class="dim">Each block is one beat. Click a block to hear it and see how to shape it.</p>' +
+      '<div class="syls">' + chips + '</div>' +
+      '<div class="panel parts">' +
+      partHtml(x.i, x.ri, KR.mouth[x.i]) +
+      partHtml(x.v, KR.vowels[JUNG.indexOf(x.v)][1], KR.mouth[x.v]) +
+      (x.f ? partHtml(x.f, ENDS[x.f], KR.mouth['final:' + x.f]) : '') +
+      '</div></div>';
+  }
+
+  function breakBtn(ko) {
+    return '<button class="btn small" data-act="bd" data-say="' + esc(ko) + '">Break it down</button>';
   }
 
   function syllable() {
@@ -158,6 +286,7 @@
 
   function go(v) {
     view = v;
+    bd = null;
     resetArmed = false;
     message = '';
     render();
@@ -169,7 +298,7 @@
       return '<button data-view="' + v[0] + '" class="' + (view === v[0] ? 'on' : '') + '">' + v[1] + '</button>';
     }).join('');
     const views = { home: homeView, course: courseView, hangul: hangulView, builder: builderView, cards: cardsView, quiz: quizView, words: wordsView, settings: settingsView };
-    root.innerHTML = views[view]();
+    root.innerHTML = views[view]() + (bd ? breakdownHtml() : '');
     const inp = document.getElementById('winput');
     if (inp) {
       inp.focus();
@@ -229,7 +358,7 @@
     if (picked) {
       const it = KR.hangul[picked.g].items[picked.i];
       detail = '<div class="panel detail"><div class="big">' + it[0] + '</div><div><div class="rom" style="font-size:22px;color:var(--accent)">' + esc(it[1]) + '</div>' +
-        '<div>' + esc(it[3]) + '</div><div class="dim">Played as ' + it[2] + '</div>' +
+        '<div>' + esc(it[3]) + '</div><div>' + esc(KR.mouth[it[0]] || '') + '</div><div class="dim">Played as ' + it[2] + '</div>' +
         '<div class="row" style="margin-top:8px"><button class="btn small" data-act="say" data-say="' + it[2] + '">Play again</button></div></div></div>';
     }
     const groups = KR.hangul.map(function (g, gi) {
@@ -318,7 +447,7 @@
     let buttons;
     if (session.shown) {
       inner += (state.settings.rom ? '<div class="rom">' + esc(c.rom) + '</div>' : '') + '<div class="en">' + esc(c.en) + '</div>' +
-        '<div class="row center"><button class="btn small" data-act="say" data-say="' + esc(c.ko) + '">Play again</button></div>';
+        '<div class="row center"><button class="btn small" data-act="say" data-say="' + esc(c.ko) + '">Play again</button>' + breakBtn(c.ko) + '</div>';
       buttons = '<button class="btn bad" data-act="grade" data-g="again">Again <kbd>1</kbd></button>' +
         '<button class="btn" data-act="grade" data-g="good">Good <kbd>2</kbd></button>' +
         '<button class="btn good" data-act="grade" data-g="easy">Easy <kbd>3</kbd></button>';
@@ -706,13 +835,14 @@
 
   function lineHtml(x) {
     return '<div class="line" data-act="say" data-say="' + esc(x[1]) + '"><span class="who">' + (x[0] === 'B' ? 'You' : 'A') + '</span><div>' +
-      '<div class="ko">' + esc(x[1]) + '</div>' + romHtml({ rom: x[2] }) + '<div class="dim">' + esc(x[3]) + '</div></div></div>';
+      '<div class="ko">' + esc(x[1]) + '</div>' + romHtml({ rom: x[2] }) + '<div class="dim">' + esc(x[3]) + '</div></div>' +
+      '<span class="end">' + breakBtn(x[1]) + '</span></div>';
   }
 
   function itemTable(items) {
     return '<table>' + items.map(function (it) {
       return '<tr class="word" data-act="say" data-say="' + esc(it.ko) + '"><td class="ko">' + esc(it.ko) + '</td>' +
-        (state.settings.rom ? '<td class="dim">' + esc(it.rom) + '</td>' : '') + '<td>' + esc(it.en) + '</td></tr>';
+        (state.settings.rom ? '<td class="dim">' + esc(it.rom) + '</td>' : '') + '<td>' + esc(it.en) + '</td><td class="lv">' + breakBtn(it.ko) + '</td></tr>';
     }).join('') + '</table>';
   }
 
@@ -797,7 +927,7 @@
       body += '<div class="verdict ' + (course.result ? 'good' : 'bad') + '">' + (course.result ? 'Correct' : 'Not quite') + '</div>' +
         '<div class="ko long">' + esc(s.item.ko) + '</div>' + romHtml(s.item) +
         (course.result ? '' : '<div class="dim">You wrote: ' + esc(course.input || 'nothing') + '</div>') +
-        '<div class="row center"><button class="btn small" data-act="say" data-say="' + esc(s.item.ko) + '">Play again</button></div>';
+        '<div class="row center"><button class="btn small" data-act="say" data-say="' + esc(s.item.ko) + '">Play again</button>' + breakBtn(s.item.ko) + '</div>';
     } else {
       body += '<input type="text" id="winput" class="text" lang="ko" autocomplete="off" spellcheck="false" value="' + esc(course.input) + '">';
       if (state.settings.tiles) {
@@ -820,7 +950,7 @@
     if (open) {
       body = (s.hidden ? '' : '<div class="dim">Listen, then say it aloud</div>') +
         '<div class="ko long">' + esc(s.item.ko) + '</div>' + romHtml(s.item) + '<div class="en">' + esc(s.item.en) + '</div>' +
-        '<div class="row center"><button class="btn small" data-act="say" data-say="' + esc(s.item.ko) + '">Listen</button></div>';
+        '<div class="row center"><button class="btn small" data-act="say" data-say="' + esc(s.item.ko) + '">Listen</button>' + breakBtn(s.item.ko) + '</div>';
     } else {
       body = '<div class="dim">Say this in Korean</div><div class="prompt">' + esc(s.item.en) + '</div>';
     }
@@ -907,7 +1037,7 @@
         const s = state.cards[d.id + ':' + c[0]];
         const lv = !s ? 'New' : s.box === 0 ? 'Learning' : 'Level ' + s.box;
         return '<tr class="word" data-act="say" data-say="' + esc(c[0]) + '"><td class="ko">' + esc(c[0]) + '</td>' +
-          (state.settings.rom ? '<td class="dim">' + esc(c[1]) + '</td>' : '') + '<td>' + esc(c[2]) + '</td><td class="lv">' + lv + '</td></tr>';
+          (state.settings.rom ? '<td class="dim">' + esc(c[1]) + '</td>' : '') + '<td>' + esc(c[2]) + '</td><td class="lv">' + lv + '</td><td class="lv">' + breakBtn(c[0]) + '</td></tr>';
       }).join('');
       return '<div class="panel"><div class="deckhead"><h2 style="margin:0">' + esc(d.name) + '</h2>' +
         '<label class="check"><input type="checkbox" data-set="deck" data-id="' + d.id + '"' + (deckOn(d.id) ? ' checked' : '') + '> Study this deck</label></div>' +
@@ -969,6 +1099,20 @@
     const d = el.dataset;
     switch (d.act) {
       case 'say': speak(d.say); break;
+      case 'bd': openBreakdown(d.say); break;
+      case 'bdclose':
+        bd = null;
+        render();
+        break;
+      case 'bdpick':
+        bd.pick = Number(d.n);
+        render();
+        speak(bd.flat[bd.pick].ch, false, 0.7);
+        break;
+      case 'bdslow': speak(bd.text, false, 0.5); break;
+      case 'bdsyl':
+        bd.flat.forEach(function (x, n) { speak(x.ch, n > 0, 0.7); });
+        break;
       case 'letter':
         picked = { g: Number(d.g), i: Number(d.i) };
         speak(KR.hangul[picked.g].items[picked.i][2]);
@@ -1073,6 +1217,13 @@
   });
 
   document.addEventListener('keydown', function (e) {
+    if (bd) {
+      if (e.key === 'Escape') {
+        bd = null;
+        render();
+      }
+      return;
+    }
     if (e.target.id === 'winput') {
       if (e.key === 'Enter' && !e.isComposing) {
         e.preventDefault();

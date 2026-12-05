@@ -18,7 +18,8 @@ Double-click `Start Korean.bat`. It opens `index.html` in a Microsoft Edge app w
 - The page is opened from `file://`, so use plain script tags. No ES modules, no fetch of local files.
 - Everything must stay free. No paid APIs or subscriptions. Audio uses the browser's built-in speech synthesis with a Korean voice.
 - Card ids are `deckId:korean`. Changing the Korean text of an existing card resets its progress, so fix typos carefully and never rename deck ids.
-- New content goes in `assets/data.js` as `[korean, romanization, english]`. Check Korean spelling and Revised Romanization before adding.
+- New content goes in `assets/data.js` as `[korean, romanization, english]`. Check Korean spelling, meaning and Revised Romanization against outside sources before adding, because the user is a beginner and cannot catch mistakes.
+- The pronunciation breakdown derives "sounds like" spellings and per-syllable romanization from the sound rules in `soundOut` in `app.js`. Words the rules get wrong go in `KR.sounds` as written to pronounced. Mouth and tongue tips are in `KR.mouth`.
 - The conversation course is `KR.course`: weeks of five lessons, each with `lines` as `[speaker, korean, romanization, english]` (the learner is speaker `B`) and `words`. Recap and test days are generated in `app.js`, with a monthly recap and test after every fourth week. Course progress is keyed by position (`w1d1`, `w1test`, `m1test`), so append new weeks and lessons rather than reordering.
 
 ## Working rules
