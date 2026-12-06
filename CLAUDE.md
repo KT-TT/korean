@@ -6,6 +6,8 @@ A free, offline Korean learning app for personal use. Plain HTML, CSS and JavaSc
 
 Double-click `Start Korean.bat`. It opens `index.html` in a Google Chrome app window. The user uses Chrome, not Edge. Progress is stored in that browser's localStorage under the key `korean.v1`.
 
+It is also published for phone use with GitHub Pages from the public repository `KT-TT/korean` (branch `master`, root) at https://kt-tt.github.io/korean/. Pushing to `master` updates the site. The repository is public, so commits in this folder use GitHub's no-reply email and nothing personal goes in tracked files. The planned custom address is `korean.pokemonrebirth.com`; the main `pokemonrebirth.com` is a separate live site and must not be touched. Progress is per device and does not sync.
+
 ## Structure
 
 - `index.html` - page shell
