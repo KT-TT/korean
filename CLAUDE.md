@@ -25,6 +25,9 @@ Double-click `Start Korean.bat`. It opens `index.html` in a Google Chrome app wi
 - The pronunciation breakdown derives "sounds like" spellings and per-syllable romanization from the sound rules in `soundOut` in `app.js`. Words the rules get wrong go in `KR.sounds` as written to pronounced. Mouth and tongue tips are in `KR.mouth`.
 - The conversation course is `KR.course`: weeks of five lessons, each with `lines` as `[speaker, korean, romanization, english]` (the learner is speaker `B`) and `words`. Recap and test days are generated in `app.js`, with a monthly recap and test after every fourth week. Course progress is keyed by position (`w1d1`, `w1test`, `m1test`), so append new weeks and lessons rather than reordering.
 
+- `PLAN.md` is the one year plan: month themes, grammar, and the reading and speaking ladders. It marks what is built and what is still to write. Follow it when adding course months or texts, and update its status column.
+- `KR.library` holds the graded texts behind the Reading and Speaking pages: six levels, each text with `lines` as `[speaker, korean, english]`, `words`, an English `quiz`, Korean `ask` questions with model answers, and a `talk` prompt with `starters`. Progress is keyed by text `id` (`r1`, `r2`), so never reuse or renumber ids. Manga and webtoon chapters are copyrighted, so comic scenes are original.
+
 ## Working rules
 
 - Do only what was asked. If a request is ambiguous, take the simplest reading and say so.

@@ -204,7 +204,13 @@ input.text:focus { outline: 0; border-color: var(--accent); }
 }
 .dayrow:hover { border-color: var(--accent); }
 .dayrow .n { color: var(--dim); font-size: 14px; min-width: 56px; }
+.dayrow .n.wide { min-width: 140px; }
 .dayrow .t { flex: 1; }
+.dayrow .t .ko { font-size: 18px; margin-right: 8px; }
+.line .who.wide { min-width: 48px; }
+h1.ko { font-size: 32px; }
+.starter { font-size: 22px; }
+.starter .dim { display: block; font-size: 14px; }
 .dayrow .s { color: var(--dim); font-size: 14px; }
 .dayrow.done .s { color: var(--good); }
 .dayrow.now { border-color: var(--accent); }

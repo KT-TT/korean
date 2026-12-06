@@ -2,7 +2,7 @@
   const KEY = 'korean.v1';
   const DAY = 86400000;
   const STEPS = [0, 1, 2, 4, 8, 16, 32, 64];
-  const VIEWS = [['home', 'Home'], ['course', 'Course'], ['hangul', 'Hangul'], ['builder', 'Builder'], ['cards', 'Flashcards'], ['quiz', 'Quiz'], ['words', 'Words'], ['settings', 'Settings']];
+  const VIEWS = [['home', 'Home'], ['course', 'Course'], ['reading', 'Reading'], ['speaking', 'Speaking'], ['hangul', 'Hangul'], ['builder', 'Builder'], ['cards', 'Flashcards'], ['quiz', 'Quiz'], ['words', 'Words'], ['settings', 'Settings']];
   const KINDS = {
     hangul: 'New letters and how to shape each one, then reading, listening, dictation and speaking practice. About 20 minutes.',
     lesson: 'A new conversation, then reading, listening, writing and speaking practice. About 20 to 25 minutes.',
@@ -83,6 +83,7 @@
   let daily = null;
   let hearing = false;
   let heard = null;
+  let lib = null;
 
   function load() {
     const base = { cards: {}, hangul: {}, days: {}, fresh: { date: '', count: 0 }, course: {}, settings: { newPerDay: 10, romMode: 'auto', rate: 0.9, tiles: true, hear: false, decks: {} } };
@@ -98,6 +99,9 @@
     if (!out.course || typeof out.course !== 'object') out.course = {};
     out.course.done = out.course.done || {};
     out.course.miss = out.course.miss || {};
+    if (!out.lib || typeof out.lib !== 'object') out.lib = {};
+    out.lib.read = out.lib.read || {};
+    out.lib.spoke = out.lib.spoke || {};
     return out;
   }
 
@@ -342,6 +346,7 @@
     view = v;
     bd = null;
     romPeek = false;
+    if (lib && lib.mode !== v) closeLib();
     if (v === 'home' && !session && !course) daily = null;
     resetArmed = false;
     message = '';
@@ -353,7 +358,7 @@
     nav.innerHTML = VIEWS.map(function (v) {
       return '<button data-view="' + v[0] + '" class="' + (view === v[0] ? 'on' : '') + '">' + v[1] + '</button>';
     }).join('') + (daily ? '<span class="timer">Today: ' + minutes() + ' min</span>' : '');
-    const views = { home: homeView, course: courseView, hangul: hangulView, builder: builderView, cards: cardsView, quiz: quizView, words: wordsView, settings: settingsView };
+    const views = { home: homeView, course: courseView, reading: readingView, speaking: speakingView, hangul: hangulView, builder: builderView, cards: cardsView, quiz: quizView, words: wordsView, settings: settingsView };
     root.innerHTML = views[view]() + (bd ? breakdownHtml() : '');
     const inp = document.getElementById('winput');
     if (inp) {
@@ -754,14 +759,19 @@
     else startDay(currentDay());
   }
 
+  function hearTarget() {
+    if (view === 'speaking' && lib && lib.phase === 'steps') return lib.steps[lib.i];
+    return course ? course.steps[course.i] : null;
+  }
+
   function hearMe() {
     const Rec = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!Rec || hearing) return;
-    const step = course.steps[course.i];
-    const want = norm(step.item.ko);
+    const step = hearTarget();
+    const want = norm(step.item ? step.item.ko : step.ko);
     const r = new Rec();
     function live() {
-      return course && course.steps[course.i] === step;
+      return hearTarget() === step;
     }
     r.lang = 'ko-KR';
     r.maxAlternatives = 5;
@@ -1197,6 +1207,184 @@
       body + '<div class="row center">' + buttons + quit + '</div>';
   }
 
+  function closeLib() {
+    clearRec();
+    heard = null;
+    lib = null;
+  }
+
+  function openLib(mode, l, t) {
+    const x = KR.library[l].texts[t];
+    closeLib();
+    lib = { mode: mode, l: l, t: t, text: x, en: false, phase: 'text', i: 0, pick: null, right: 0, shown: false, steps: [] };
+    if (mode === 'speaking') {
+      x.lines.forEach(function (s) { lib.steps.push({ type: 'shadow', who: s[0], ko: s[1], en: s[2] }); });
+      x.ask.forEach(function (q) { lib.steps.push({ type: 'ask', ko: q[0], a: q[1], en: q[2] }); });
+      lib.steps.push({ type: 'talk' });
+      lib.phase = 'steps';
+    }
+    view = mode;
+    bd = null;
+    render();
+    window.scrollTo(0, 0);
+    libEnter();
+  }
+
+  function libEnter() {
+    if (lib.phase !== 'steps') return;
+    const s = lib.steps[lib.i];
+    if (s.type !== 'talk') speak(s.ko);
+  }
+
+  function libNext() {
+    if (lib.phase === 'done' || (lib.phase === 'quiz' && lib.pick === null)) return;
+    clearRec();
+    heard = null;
+    let finished = false;
+    if (lib.phase === 'text') {
+      lib.phase = 'quiz';
+    } else if (lib.phase === 'quiz') {
+      if (lib.i + 1 < lib.text.quiz.length) {
+        lib.i++;
+        lib.pick = null;
+      } else {
+        finished = true;
+        state.lib.read[lib.text.id] = { score: lib.right, total: lib.text.quiz.length, date: today() };
+      }
+    } else if (lib.i + 1 < lib.steps.length) {
+      lib.i++;
+      lib.shown = false;
+    } else {
+      finished = true;
+      state.lib.spoke[lib.text.id] = today();
+    }
+    if (finished) {
+      lib.phase = 'done';
+      state.days[today()] = (state.days[today()] || 0) + 1;
+      save();
+    }
+    render();
+    window.scrollTo(0, 0);
+    libEnter();
+  }
+
+  function libPick(n) {
+    const q = lib.text.quiz[lib.i];
+    if (lib.pick !== null || q[1][n] === undefined) return;
+    lib.pick = n;
+    if (n === q[2]) lib.right++;
+    render();
+  }
+
+  function libShow() {
+    lib.shown = true;
+    speak(lib.steps[lib.i].a);
+    render();
+  }
+
+  function libHome(mode) {
+    const reading = mode === 'reading';
+    const done = reading ? state.lib.read : state.lib.spoke;
+    let total = 0;
+    let n = 0;
+    const list = KR.library.map(function (lv, l) {
+      return '<div class="panel"><h2 style="margin-top:0">' + esc(lv.title) + '</h2><p class="dim">' + esc(lv.when + '. ' + (reading ? lv.read : lv.speak)) + '</p><div class="days">' +
+        lv.texts.map(function (x, t) {
+          const r = done[x.id];
+          total++;
+          if (r) n++;
+          return '<button class="dayrow' + (r ? ' done' : '') + '" data-act="lopen" data-m="' + mode + '" data-l="' + l + '" data-t="' + t + '">' +
+            '<span class="n wide">' + esc(x.kind) + '</span><span class="t"><span class="ko">' + esc(x.ko) + '</span> <span class="dim">' + esc(x.title) + '</span></span>' +
+            '<span class="s">' + (r ? (reading ? r.score + ' / ' + r.total : 'Done') : (reading ? 'Read' : 'Speak')) + '</span></button>';
+        }).join('') + '</div></div>';
+    }).join('');
+    const intro = reading
+      ? 'A ladder of texts that climbs from first sentences to children\'s stories, comic scenes, everyday texts, culture notes and history notes. Aim for one text a week, on a recap day or at the weekend. Read it in Korean first, listen to it, then check the English and answer the questions. Every text is open, and the months show when it should feel comfortable.'
+      : 'The same texts, used for speaking. Each one has three stages: shadow every sentence, answer questions aloud in Korean, then speak freely on a prompt. The prompts grow from talking about yourself to retelling stories, explaining how to do something and summarising history. Do the speaking a day or two after you read the text.';
+    return '<h1>' + (reading ? 'Reading' : 'Speaking') + '</h1><p class="dim">' + intro + '</p>' +
+      '<div class="bar"><i style="width:' + (100 * n / total) + '%"></i></div><p class="dim">' + n + ' of ' + total + ' texts done</p>' + list;
+  }
+
+  function libHead() {
+    return '<h1 class="ko">' + esc(lib.text.ko) + '</h1><p class="dim">' + esc(lib.text.title + ' · ' + lib.text.kind) + '</p>';
+  }
+
+  function libLine(s) {
+    return '<div class="line" data-act="say" data-say="' + esc(s[1]) + '">' + (s[0] ? '<span class="who wide">' + esc(s[0]) + '</span>' : '') +
+      '<div><div class="ko">' + esc(s[1]) + '</div>' + (lib.en ? '<div class="dim">' + esc(s[2]) + '</div>' : '') + '</div>' +
+      '<span class="end">' + breakBtn(s[1]) + '</span></div>';
+  }
+
+  function readingView() {
+    if (!lib) return libHome('reading');
+    const x = lib.text;
+    const back = '<button class="btn small" data-act="lquit">Back to the list</button>';
+    if (lib.phase === 'text') {
+      const words = x.words.map(function (w) { return { ko: w[0], rom: w[1], en: w[2] }; });
+      return libHead() + '<div class="panel"><p class="dim" style="margin:0">' + esc(x.note) + '</p></div>' +
+        '<div class="panel"><div class="deckhead"><h2 style="margin:0">Text</h2><span class="row"><button class="btn small" data-act="lplay">Play all</button>' +
+        '<button class="btn small" data-act="len">' + (lib.en ? 'Hide English' : 'Show English') + '</button></span></div>' +
+        '<p class="dim">Read it through in Korean first. Click a sentence to hear it. Only then check the English.</p>' + x.lines.map(libLine).join('') + '</div>' +
+        '<div class="panel"><h2 style="margin-top:0">Words</h2>' + itemTable(words) + '</div>' +
+        '<div class="row center"><button class="btn primary" data-act="lnext">Check understanding <kbd>Enter</kbd></button>' + back + '</div>';
+    }
+    if (lib.phase === 'done') {
+      return libHead() + '<div class="card"><div class="ko">' + lib.right + ' / ' + x.quiz.length + '</div><div class="dim">Text read. Come back in a day or two and practise speaking it.</div>' +
+        '<div class="row center"><button class="btn primary" data-act="lquit">Back to the list</button>' +
+        '<button class="btn" data-act="lopen" data-m="speaking" data-l="' + lib.l + '" data-t="' + lib.t + '">Practise speaking this text</button>' +
+        '<button class="btn" data-act="lopen" data-m="reading" data-l="' + lib.l + '" data-t="' + lib.t + '">Read it again</button></div></div>';
+    }
+    const q = x.quiz[lib.i];
+    const done = lib.pick !== null;
+    const opts = q[1].map(function (o, n) {
+      let cls = 'opt';
+      if (done && n === q[2]) cls += ' right';
+      else if (done && n === lib.pick) cls += ' wrong';
+      return '<button class="' + cls + '" data-act="lpick" data-n="' + n + '"' + (done ? ' disabled' : '') + '>' + esc(o) + '</button>';
+    }).join('');
+    return libHead() + '<div class="bar"><i style="width:' + (100 * lib.i / x.quiz.length) + '%"></i></div>' +
+      '<p class="dim">Question ' + (lib.i + 1) + ' of ' + x.quiz.length + '</p>' +
+      '<div class="card" style="min-height:180px"><div class="prompt">' + esc(q[0]) + '</div></div><div class="opts">' + opts + '</div>' +
+      '<div class="row center">' + (done ? '<button class="btn primary" data-act="lnext">Next <kbd>Enter</kbd></button>' : '') + back + '</div>';
+  }
+
+  function speakingView() {
+    if (!lib) return libHome('speaking');
+    const x = lib.text;
+    const back = '<button class="btn small" data-act="lquit">Back to the list</button>';
+    if (lib.phase === 'done') {
+      return libHead() + '<div class="card"><div class="en">Speaking practice done.</div><div class="dim">Repeat it in a few days. It gets smoother every time.</div>' +
+        '<div class="row center"><button class="btn primary" data-act="lquit">Back to the list</button>' +
+        '<button class="btn" data-act="lopen" data-m="speaking" data-l="' + lib.l + '" data-t="' + lib.t + '">Do it again</button></div></div>';
+    }
+    const s = lib.steps[lib.i];
+    const listen = function (ko) { return '<button class="btn small" data-act="say" data-say="' + esc(ko) + '">Listen</button>'; };
+    let label;
+    let body;
+    let buttons = '<button class="btn primary" data-act="lnext">Next <kbd>Enter</kbd></button>';
+    if (s.type === 'shadow') {
+      label = 'Shadowing';
+      body = '<div class="dim">Listen, then say it aloud. Copy the rhythm as well as the sounds.</div>' + (s.who ? '<div class="dim">' + esc(s.who) + '</div>' : '') +
+        '<div class="ko long">' + esc(s.ko) + '</div><div class="en">' + esc(s.en) + '</div>' +
+        '<div class="row center">' + listen(s.ko) + breakBtn(s.ko) + '</div>' + recHtml() + hearHtml();
+    } else if (s.type === 'ask') {
+      label = 'Answer aloud';
+      body = '<div class="dim">Answer aloud in Korean with a full sentence</div><div class="ko long">' + esc(s.ko) + '</div><div class="dim">' + esc(s.en) + '</div>' +
+        '<div class="row center">' + listen(s.ko) + '</div>' +
+        (lib.shown ? '<div class="dim">One good answer</div><div class="ko long">' + esc(s.a) + '</div><div class="row center">' + listen(s.a) + breakBtn(s.a) + '</div>' : '') + recHtml();
+      if (!lib.shown) buttons = '<button class="btn primary" data-act="lshow">Show a model answer <kbd>Space</kbd></button>' + buttons.replace(' primary', '');
+    } else {
+      label = 'Free speaking';
+      body = '<div class="en">' + esc(x.talk) + '</div><div class="dim">Sentence starters</div>' +
+        x.starters.map(function (p) { return '<div class="starter">' + esc(p[0]) + '<span class="dim">' + esc(p[1]) + '</span></div>'; }).join('') +
+        '<div class="dim">Record yourself and listen back. It does not need to be perfect. Keep talking even when you get stuck.</div>' + recHtml();
+      buttons = '<button class="btn primary" data-act="lnext">Finish <kbd>Enter</kbd></button>';
+    }
+    return libHead() + '<div class="bar"><i style="width:' + (100 * lib.i / lib.steps.length) + '%"></i></div>' +
+      '<p class="dim">Step ' + (lib.i + 1) + ' of ' + lib.steps.length + ' · ' + label + '</p>' +
+      '<div class="card">' + body + '</div><div class="row center">' + buttons + back + '</div>';
+  }
+
   function wordsView() {
     const rom = romOn();
     return '<h1>Words</h1><p class="dim">Click a word to hear it. Untick a deck to leave it out of flashcards and quizzes.</p>' + DECKS.map(function (d) {
@@ -1361,6 +1549,22 @@
         course = null;
         go('course');
         break;
+      case 'lopen': openLib(d.m, Number(d.l), Number(d.t)); break;
+      case 'lquit':
+        closeLib();
+        render();
+        window.scrollTo(0, 0);
+        break;
+      case 'lnext': libNext(); break;
+      case 'lplay':
+        lib.text.lines.forEach(function (x, i) { speak(x[1], i > 0); });
+        break;
+      case 'len':
+        lib.en = !lib.en;
+        render();
+        break;
+      case 'lpick': libPick(Number(d.n)); break;
+      case 'lshow': libShow(); break;
       case 'export': exportBackup(); break;
       case 'import': document.getElementById('importFile').click(); break;
       case 'reset':
@@ -1371,6 +1575,7 @@
           quiz = null;
           clearRec();
           course = null;
+          lib = null;
           resetArmed = false;
           message = 'Progress reset.';
         } else {
@@ -1434,6 +1639,18 @@
       } else if (e.key === 'Enter' && (done || s.type === 'intro' || s.type === 'recap')) {
         e.preventDefault();
         advance();
+      }
+      return;
+    }
+    if ((view === 'reading' || view === 'speaking') && lib) {
+      if (lib.phase === 'quiz' && lib.pick === null) {
+        if (['1', '2', '3', '4'].indexOf(e.key) >= 0) libPick(Number(e.key) - 1);
+      } else if (lib.phase === 'steps' && lib.steps[lib.i].type === 'ask' && !lib.shown && e.key === ' ') {
+        e.preventDefault();
+        libShow();
+      } else if (e.key === 'Enter' && lib.phase !== 'done') {
+        e.preventDefault();
+        libNext();
       }
       return;
     }

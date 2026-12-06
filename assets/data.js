@@ -1339,5 +1339,555 @@ window.KR = {
         }
       ]
     }
+  ],
+  library: [
+    {
+      title: 'Level 1: First sentences',
+      when: 'Months 1 and 2',
+      read: 'Very short texts in the polite 요 style, built from words the course has already taught.',
+      speak: 'Shadow every sentence, answer simple questions, then say the same things about yourself.',
+      texts: [
+        {
+          id: 'r1',
+          title: 'My day',
+          ko: '나의 하루',
+          kind: 'Self introduction',
+          note: 'Every sentence ends in the polite 요 style you use in the course. 하지만 means "but" and starts a new sentence.',
+          lines: [
+            ['', '저는 톰이에요.', 'I am Tom.'],
+            ['', '영국 사람이에요.', 'I am British.'],
+            ['', '지금 서울에 살아요.', 'I live in Seoul now.'],
+            ['', '아침에 커피를 마셔요.', 'In the morning I drink coffee.'],
+            ['', '그리고 회사에 가요.', 'And then I go to the office.'],
+            ['', '저녁에 한국어를 공부해요.', 'In the evening I study Korean.'],
+            ['', '한국어는 어려워요.', 'Korean is difficult.'],
+            ['', '하지만 재미있어요.', 'But it is fun.']
+          ],
+          words: [
+            ['살아요', 'sarayo', 'Live'],
+            ['아침', 'achim', 'Morning'],
+            ['회사', 'hoesa', 'Company / office'],
+            ['저녁', 'jeonyeok', 'Evening'],
+            ['공부해요', 'gongbuhaeyo', 'Study'],
+            ['어려워요', 'eoryeowoyo', 'Is difficult'],
+            ['하지만', 'hajiman', 'But'],
+            ['재미있어요', 'jaemiisseoyo', 'Is fun / interesting']
+          ],
+          quiz: [
+            ['Where does Tom live now?', ['Seoul', 'London', 'Busan', 'Tokyo'], 0],
+            ['What does he do in the morning?', ['Studies Korean', 'Drinks coffee', 'Meets friends', 'Sleeps late'], 1],
+            ['What does he think of Korean?', ['Easy and boring', 'Easy and fun', 'Difficult but fun', 'Difficult and boring'], 2]
+          ],
+          ask: [
+            ['톰은 어느 나라 사람이에요?', '영국 사람이에요.', 'Which country is Tom from?'],
+            ['톰은 지금 어디에 살아요?', '서울에 살아요.', 'Where does Tom live now?'],
+            ['톰은 저녁에 뭐 해요?', '한국어를 공부해요.', 'What does Tom do in the evening?']
+          ],
+          talk: 'Describe your own day in four or five sentences: who you are, where you live, what you do in the morning and in the evening.',
+          starters: [['저는 ...', 'I am ...'], ['아침에 ...', 'In the morning ...'], ['저녁에 ...', 'In the evening ...']]
+        },
+        {
+          id: 'r2',
+          title: 'My family',
+          ko: '우리 가족',
+          kind: 'Self introduction',
+          note: 'Koreans say 우리 가족, "our family", where English says "my family". 누나 is what a man calls his older sister; a woman says 언니.',
+          lines: [
+            ['', '우리 가족은 네 명이에요.', 'There are four people in my family.'],
+            ['', '아버지, 어머니, 누나, 그리고 저예요.', 'My father, my mother, my older sister and me.'],
+            ['', '아버지는 회사원이에요.', 'My father is an office worker.'],
+            ['', '어머니는 선생님이에요.', 'My mother is a teacher.'],
+            ['', '누나는 대학생이에요.', 'My older sister is a university student.'],
+            ['', '우리 집에 고양이도 있어요.', 'There is also a cat in our house.'],
+            ['', '고양이 이름은 나비예요.', 'The cat\'s name is Nabi.'],
+            ['', '저는 우리 가족을 사랑해요.', 'I love my family.']
+          ],
+          words: [
+            ['가족', 'gajok', 'Family'],
+            ['아버지', 'abeoji', 'Father'],
+            ['어머니', 'eomeoni', 'Mother'],
+            ['누나', 'nuna', 'Older sister (said by a man)'],
+            ['회사원', 'hoesawon', 'Office worker'],
+            ['대학생', 'daehaksaeng', 'University student'],
+            ['고양이', 'goyangi', 'Cat'],
+            ['사랑해요', 'saranghaeyo', 'Love']
+          ],
+          quiz: [
+            ['How many people are in the family?', ['Three', 'Four', 'Five', 'Six'], 1],
+            ['What does the mother do?', ['Office worker', 'Doctor', 'Teacher', 'Student'], 2],
+            ['What is Nabi?', ['The sister', 'A dog', 'The father', 'A cat'], 3]
+          ],
+          ask: [
+            ['가족이 몇 명이에요?', '네 명이에요.', 'How many people are in the family?'],
+            ['어머니는 무슨 일을 해요?', '선생님이에요.', 'What work does the mother do?'],
+            ['고양이 이름이 뭐예요?', '나비예요.', 'What is the cat\'s name?']
+          ],
+          talk: 'Introduce your own family: how many people, who they are and what each one does.',
+          starters: [['우리 가족은 ... 명이에요.', 'There are ... people in my family.'], ['... 은/는 ... 이에요/예요.', '... is a ...']]
+        }
+      ]
+    },
+    {
+      title: 'Level 2: Children\'s stories',
+      when: 'Months 3 and 4',
+      read: 'Well known fables and folktales retold in simple past tense, the way they are told to children.',
+      speak: 'Shadow the story, answer questions about it, then retell it in your own words.',
+      texts: [
+        {
+          id: 'r3',
+          title: 'The hare and the tortoise',
+          ko: '토끼와 거북이',
+          kind: 'Fable',
+          note: 'Stories for children use the past tense 았어요/었어요. Inside the quotation marks the animals speak casually to each other, without 요. 옛날에 is how stories begin, like "once upon a time".',
+          lines: [
+            ['', '옛날에 토끼와 거북이가 살았어요.', 'Once upon a time there lived a hare and a tortoise.'],
+            ['', '토끼는 아주 빨랐어요.', 'The hare was very fast.'],
+            ['', '거북이는 아주 느렸어요.', 'The tortoise was very slow.'],
+            ['', '어느 날 토끼가 말했어요. "거북아, 너는 정말 느려!"', 'One day the hare said, "Tortoise, you are really slow!"'],
+            ['', '거북이가 대답했어요. "그럼 저 산 위까지 달리기 시합을 하자."', 'The tortoise answered, "Then let us race to the top of that mountain."'],
+            ['', '시합이 시작됐어요.', 'The race began.'],
+            ['', '토끼는 빨리 달렸어요.', 'The hare ran fast.'],
+            ['', '거북이는 천천히 걸었어요.', 'The tortoise walked slowly.'],
+            ['', '토끼는 생각했어요. "거북이는 아직 멀리 있어. 조금 자야지."', 'The hare thought, "The tortoise is still far away. I will sleep a little."'],
+            ['', '토끼는 나무 아래에서 잠을 잤어요.', 'The hare slept under a tree.'],
+            ['', '하지만 거북이는 쉬지 않고 계속 걸었어요.', 'But the tortoise kept walking without resting.'],
+            ['', '토끼가 일어났을 때 거북이는 벌써 산 위에 있었어요.', 'When the hare woke up, the tortoise was already at the top of the mountain.'],
+            ['', '거북이가 시합에서 이겼어요.', 'The tortoise won the race.']
+          ],
+          words: [
+            ['옛날에', 'yennare', 'Long ago / once upon a time'],
+            ['토끼', 'tokki', 'Rabbit / hare'],
+            ['거북이', 'geobugi', 'Turtle / tortoise'],
+            ['빨랐어요', 'ppallasseoyo', 'Was fast'],
+            ['느렸어요', 'neuryeosseoyo', 'Was slow'],
+            ['시합', 'sihap', 'Contest / match'],
+            ['달렸어요', 'dallyeosseoyo', 'Ran'],
+            ['천천히', 'cheoncheonhi', 'Slowly'],
+            ['계속', 'gyesok', 'Continuously'],
+            ['이겼어요', 'igyeosseoyo', 'Won']
+          ],
+          quiz: [
+            ['Who suggested the race?', ['The tortoise', 'The hare', 'A tree', 'Nobody'], 0],
+            ['What did the hare do during the race?', ['Ate lunch', 'Got lost', 'Slept under a tree', 'Helped the tortoise'], 2],
+            ['Why did the tortoise win?', ['It ran fast', 'It kept walking without resting', 'It took a shortcut', 'The hare gave up'], 1]
+          ],
+          ask: [
+            ['누가 빨랐어요?', '토끼가 빨랐어요.', 'Who was fast?'],
+            ['토끼는 어디에서 잤어요?', '나무 아래에서 잤어요.', 'Where did the hare sleep?'],
+            ['누가 시합에서 이겼어요?', '거북이가 이겼어요.', 'Who won the race?']
+          ],
+          talk: 'Retell the story in five or six sentences without looking. Use 그래서 (so) and 하지만 (but) to join the events.',
+          starters: [['옛날에 ...', 'Once upon a time ...'], ['어느 날 ...', 'One day ...'], ['하지만 ...', 'But ...']]
+        },
+        {
+          id: 'r4',
+          title: 'The golden axe and the silver axe',
+          ko: '금도끼 은도끼',
+          kind: 'Korean folktale',
+          note: 'The mountain spirit speaks down to the woodcutter with the blunt plain style question ending 냐, and the woodcutter answers politely with 요. 구나 shows the speaker has just realised something.',
+          lines: [
+            ['', '옛날에 착한 나무꾼이 살았어요.', 'Once upon a time there lived a kind woodcutter.'],
+            ['', '어느 날 나무꾼은 산에서 나무를 하고 있었어요.', 'One day the woodcutter was cutting wood on the mountain.'],
+            ['', '그런데 도끼가 연못에 빠졌어요.', 'But then his axe fell into a pond.'],
+            ['', '나무꾼은 슬퍼서 울었어요.', 'The woodcutter was sad and cried.'],
+            ['', '그때 연못에서 산신령이 나왔어요.', 'Just then a mountain spirit came out of the pond.'],
+            ['', '산신령은 금도끼를 보여 주었어요. "이 도끼가 네 도끼냐?"', 'The mountain spirit showed him a golden axe. "Is this axe your axe?"'],
+            ['', '나무꾼이 대답했어요. "아니요, 제 도끼가 아니에요."', 'The woodcutter answered, "No, that is not my axe."'],
+            ['', '산신령은 은도끼를 보여 주었어요. "그럼 이 도끼가 네 도끼냐?"', 'The mountain spirit showed him a silver axe. "Then is this axe your axe?"'],
+            ['', '"아니요, 제 도끼는 쇠도끼예요."', '"No, my axe is an iron axe."'],
+            ['', '산신령이 웃으면서 말했어요. "너는 정말 정직하구나."', 'The mountain spirit smiled and said, "You really are honest."'],
+            ['', '산신령은 나무꾼에게 도끼 세 개를 모두 주었어요.', 'The mountain spirit gave the woodcutter all three axes.']
+          ],
+          words: [
+            ['나무꾼', 'namukkun', 'Woodcutter'],
+            ['도끼', 'dokki', 'Axe'],
+            ['연못', 'yeonmot', 'Pond'],
+            ['빠졌어요', 'ppajyeosseoyo', 'Fell in'],
+            ['산신령', 'sansillyeong', 'Mountain spirit'],
+            ['금', 'geum', 'Gold'],
+            ['은', 'eun', 'Silver'],
+            ['쇠', 'soe', 'Iron'],
+            ['정직해요', 'jeongjikaeyo', 'Is honest'],
+            ['모두', 'modu', 'All']
+          ],
+          quiz: [
+            ['Where did the axe fall?', ['Into a river', 'Into a pond', 'Down a well', 'Off a cliff'], 1],
+            ['What kind of axe did the woodcutter really own?', ['Golden', 'Silver', 'Wooden', 'Iron'], 3],
+            ['What did the spirit do at the end?', ['Gave him all three axes', 'Kept every axe', 'Gave him only the iron axe', 'Sent him away'], 0]
+          ],
+          ask: [
+            ['도끼가 어디에 빠졌어요?', '연못에 빠졌어요.', 'Where did the axe fall?'],
+            ['나무꾼의 도끼는 무슨 도끼예요?', '쇠도끼예요.', 'What kind of axe is the woodcutter\'s?'],
+            ['산신령은 도끼를 몇 개 주었어요?', '세 개를 주었어요.', 'How many axes did the spirit give?']
+          ],
+          talk: 'Retell the story. Then say in one sentence what the story teaches.',
+          starters: [['옛날에 착한 나무꾼이 ...', 'Once upon a time a kind woodcutter ...'], ['그때 ...', 'Just then ...'], ['나무꾼은 정직했어요. 그래서 ...', 'The woodcutter was honest. So ...']]
+        }
+      ]
+    },
+    {
+      title: 'Level 3: Comic scenes and diaries',
+      when: 'Months 5 and 6',
+      read: 'Original comic style scenes in casual speech between friends, and a diary in the plain written style.',
+      speak: 'Act out both roles, then talk about your own day or a similar situation.',
+      texts: [
+        {
+          id: 'r5',
+          title: 'Overslept',
+          ko: '늦잠',
+          kind: 'Comic scene',
+          note: 'Close friends drop 요 and speak casually. This is called 반말. 어디야 is the casual form of 어디예요, and 보자 means "let us watch". Only use 반말 with close friends your own age or younger.',
+          lines: [
+            ['준호', '민지야, 어디야?', 'Minji, where are you?'],
+            ['민지', '미안! 지금 일어났어.', 'Sorry! I just got up.'],
+            ['준호', '뭐? 영화가 십 분 후에 시작해!', 'What? The film starts in ten minutes!'],
+            ['민지', '진짜 미안해. 알람을 못 들었어.', 'I am really sorry. I did not hear the alarm.'],
+            ['준호', '괜찮아. 다음 영화는 몇 시야?', 'It is okay. What time is the next showing?'],
+            ['민지', '잠깐만... 세 시 반에 있어.', 'Hang on... there is one at half past three.'],
+            ['준호', '그럼 그거 보자. 대신 팝콘은 네가 사.', 'Then let us watch that one. But you are buying the popcorn.'],
+            ['민지', '알았어. 콜라도 살게!', 'Okay. I will buy the cola too!'],
+            ['준호', '좋아. 빨리 와.', 'Good. Hurry up and come.'],
+            ['민지', '응, 금방 갈게!', 'Yeah, I will be right there!']
+          ],
+          words: [
+            ['늦잠', 'neutjam', 'Oversleeping'],
+            ['일어났어', 'ireonasseo', 'Got up (casual)'],
+            ['영화', 'yeonghwa', 'Film'],
+            ['알람', 'allam', 'Alarm'],
+            ['잠깐만', 'jamkkanman', 'Just a moment'],
+            ['대신', 'daesin', 'Instead / in return'],
+            ['팝콘', 'papkon', 'Popcorn'],
+            ['빨리', 'ppalli', 'Quickly'],
+            ['금방', 'geumbang', 'Soon / right away']
+          ],
+          quiz: [
+            ['Why is Minji late?', ['She missed the bus', 'She did not hear her alarm', 'She forgot the day', 'She was working'], 1],
+            ['When is the next showing?', ['Ten past three', 'Three o\'clock', 'Half past three', 'Four o\'clock'], 2],
+            ['Who buys the popcorn?', ['Junho', 'Nobody', 'They split it', 'Minji'], 3]
+          ],
+          ask: [
+            ['민지는 왜 늦었어요?', '알람을 못 들었어요.', 'Why was Minji late?'],
+            ['다음 영화는 몇 시에 있어요?', '세 시 반에 있어요.', 'What time is the next film?'],
+            ['누가 팝콘을 사요?', '민지가 사요.', 'Who buys the popcorn?']
+          ],
+          talk: 'Act out a call where you are the one running late. Apologise, give a reason and suggest a new time.',
+          starters: [['미안! ...', 'Sorry! ...'], ['... 못 들었어.', 'I did not hear ...'], ['그럼 ... 보자.', 'Then let us watch ...']]
+        },
+        {
+          id: 'r6',
+          title: 'Diary: a rainy day',
+          ko: '일기: 비 오는 날',
+          kind: 'Diary',
+          note: 'Diaries, books and news use the plain style, which ends in 다 instead of 요: 왔어요 becomes 왔다. Nobody is being addressed, so there is no politeness ending. You will read this style from here on, but you still speak with 요.',
+          lines: [
+            ['', '오늘은 하루 종일 비가 왔다.', 'Today it rained all day.'],
+            ['', '우산이 없어서 편의점에서 하나 샀다.', 'I had no umbrella, so I bought one at a convenience store.'],
+            ['', '회사에서 일이 많아서 조금 피곤했다.', 'There was a lot of work at the office, so I was a little tired.'],
+            ['', '퇴근 후에 친구를 만나서 같이 저녁을 먹었다.', 'After work I met a friend and we had dinner together.'],
+            ['', '우리는 김치찌개를 먹었는데 정말 맛있었다.', 'We had kimchi stew and it was really delicious.'],
+            ['', '집에 와서 한국어 숙제를 했다.', 'I came home and did my Korean homework.'],
+            ['', '내일은 날씨가 좋으면 좋겠다.', 'I hope the weather is good tomorrow.']
+          ],
+          words: [
+            ['일기', 'ilgi', 'Diary'],
+            ['하루 종일', 'haru jongil', 'All day long'],
+            ['우산', 'usan', 'Umbrella'],
+            ['편의점', 'pyeonuijeom', 'Convenience store'],
+            ['피곤했다', 'pigonhaetda', 'Was tired'],
+            ['퇴근', 'toegeun', 'Leaving work'],
+            ['숙제', 'sukje', 'Homework'],
+            ['날씨', 'nalssi', 'Weather'],
+            ['맛있었다', 'masisseotda', 'Was delicious']
+          ],
+          quiz: [
+            ['Where did the writer buy an umbrella?', ['At a convenience store', 'At the office', 'At a market', 'At a restaurant'], 0],
+            ['Why was the writer tired?', ['The rain', 'A lot of work', 'Homework', 'A long walk'], 1],
+            ['What did they eat for dinner?', ['Ramyeon', 'Bibimbap', 'Kimchi stew', 'Fried chicken'], 2]
+          ],
+          ask: [
+            ['오늘 날씨가 어땠어요?', '하루 종일 비가 왔어요.', 'How was the weather today?'],
+            ['우산을 어디에서 샀어요?', '편의점에서 샀어요.', 'Where did they buy the umbrella?'],
+            ['저녁에 뭘 먹었어요?', '김치찌개를 먹었어요.', 'What did they eat in the evening?']
+          ],
+          talk: 'Tell someone about your own day yesterday, out loud, in the polite 요 style. Join sentences with 아서/어서 (so, and then).',
+          starters: [['어제는 ...', 'Yesterday ...'], ['... 아서/어서 피곤했어요.', '... so I was tired.'], ['저녁에 ...', 'In the evening ...']]
+        }
+      ]
+    },
+    {
+      title: 'Level 4: Everyday texts and longer tales',
+      when: 'Months 7 and 8',
+      read: 'Instructions of the kind you meet in daily life, and a longer folktale with connected sentences.',
+      speak: 'Explain how to do something step by step, and retell a longer story with reasons.',
+      texts: [
+        {
+          id: 'r7',
+          title: 'How to cook ramyeon',
+          ko: '라면 끓이는 법',
+          kind: 'Instructions',
+          note: 'Instructions use the plain present: 끓이다 becomes 끓인다 and 넣다 becomes 넣는다. 으면/면 means "if" or "when". Ramyeon packets usually print the seasoning as 스프, though the dictionary spelling is 수프.',
+          lines: [
+            ['', '라면은 한국 사람들이 자주 먹는 음식이다.', 'Ramyeon is a food that Korean people often eat.'],
+            ['', '끓이는 방법도 아주 쉽다.', 'The way to cook it is also very easy.'],
+            ['', '먼저 냄비에 물을 넣고 끓인다.', 'First put water in a pot and boil it.'],
+            ['', '물이 끓으면 면과 수프를 넣는다.', 'When the water boils, put in the noodles and the seasoning.'],
+            ['', '사 분 정도 더 끓인다.', 'Boil it for about four more minutes.'],
+            ['', '마지막에 계란이나 파를 넣으면 더 맛있다.', 'If you add an egg or spring onion at the end, it tastes even better.'],
+            ['', '김치와 같이 먹으면 최고다.', 'Eaten with kimchi, it is the best.']
+          ],
+          words: [
+            ['라면', 'ramyeon', 'Instant noodles'],
+            ['끓이다', 'kkeurida', 'To boil / to cook by boiling'],
+            ['방법', 'bangbeop', 'Method / way'],
+            ['냄비', 'naembi', 'Pot'],
+            ['물', 'mul', 'Water'],
+            ['면', 'myeon', 'Noodles'],
+            ['수프', 'supeu', 'Soup / seasoning powder'],
+            ['계란', 'gyeran', 'Egg'],
+            ['파', 'pa', 'Spring onion'],
+            ['최고', 'choego', 'The best']
+          ],
+          quiz: [
+            ['What goes into the pot first?', ['Noodles', 'Water', 'Egg', 'Kimchi'], 1],
+            ['How much longer do you boil after adding the noodles?', ['About two minutes', 'About ten minutes', 'About four minutes', 'About one minute'], 2],
+            ['What makes it tastier at the end?', ['Egg or spring onion', 'Sugar', 'Milk', 'More water'], 0]
+          ],
+          ask: [
+            ['먼저 무엇을 해요?', '냄비에 물을 넣고 끓여요.', 'What do you do first?'],
+            ['면을 넣고 몇 분 더 끓여요?', '사 분 정도 더 끓여요.', 'How many more minutes do you boil after adding the noodles?'],
+            ['마지막에 무엇을 넣으면 더 맛있어요?', '계란이나 파를 넣으면 더 맛있어요.', 'What makes it tastier if you add it at the end?']
+          ],
+          talk: 'Explain aloud, step by step, how to make something you can cook. Use 먼저 (first), 그다음에 (after that) and 마지막에 (finally).',
+          starters: [['먼저 ...', 'First ...'], ['그다음에 ...', 'After that ...'], ['마지막에 ...', 'Finally ...']]
+        },
+        {
+          id: 'r8',
+          title: 'Heungbu and Nolbu',
+          ko: '흥부와 놀부',
+          kind: 'Korean folktale',
+          note: '지만 joins two facts with "but": 부자였지만 means "was rich, but". 았더니/었더니 means "when someone did that, this is what happened as a result". 아/어 주다 means doing something for someone.',
+          lines: [
+            ['', '옛날 어느 마을에 형제가 살았어요.', 'Long ago, two brothers lived in a village.'],
+            ['', '형 놀부는 부자였지만 욕심이 많았어요.', 'The older brother, Nolbu, was rich but very greedy.'],
+            ['', '동생 흥부는 가난했지만 마음이 착했어요.', 'The younger brother, Heungbu, was poor but kind hearted.'],
+            ['', '어느 봄날, 흥부는 다리를 다친 제비를 발견했어요.', 'One spring day, Heungbu found a swallow with an injured leg.'],
+            ['', '흥부는 제비의 다리를 정성껏 고쳐 주었어요.', 'Heungbu carefully mended the swallow\'s leg.'],
+            ['', '다음 해 봄에 제비가 돌아와서 박씨 하나를 주었어요.', 'The next spring the swallow came back and gave him a gourd seed.'],
+            ['', '흥부가 박씨를 심었더니 큰 박이 열렸어요.', 'Heungbu planted the seed, and big gourds grew.'],
+            ['', '박을 잘랐더니 그 안에서 금과 쌀이 쏟아져 나왔어요.', 'When he cut a gourd open, gold and rice came pouring out.'],
+            ['', '흥부는 부자가 되었어요.', 'Heungbu became rich.'],
+            ['', '이 이야기를 들은 놀부는 일부러 제비의 다리를 부러뜨렸어요.', 'Nolbu heard this story and broke a swallow\'s leg on purpose.'],
+            ['', '그리고 다시 고쳐 주었어요.', 'Then he mended it again.'],
+            ['', '하지만 놀부의 박에서는 도깨비가 나와서 놀부를 혼내 주었어요.', 'But out of Nolbu\'s gourd came goblins, who punished him.']
+          ],
+          words: [
+            ['형제', 'hyeongje', 'Brothers'],
+            ['부자', 'buja', 'Rich person'],
+            ['욕심', 'yoksim', 'Greed'],
+            ['가난했어요', 'gananhaesseoyo', 'Was poor'],
+            ['착했어요', 'chakaesseoyo', 'Was kind'],
+            ['제비', 'jebi', 'Swallow (bird)'],
+            ['다리', 'dari', 'Leg'],
+            ['박씨', 'bakssi', 'Gourd seed'],
+            ['심었어요', 'simeosseoyo', 'Planted'],
+            ['도깨비', 'dokkaebi', 'Goblin']
+          ],
+          quiz: [
+            ['Which brother was kind?', ['Nolbu', 'Heungbu', 'Both', 'Neither'], 1],
+            ['What did the swallow bring Heungbu?', ['Gold', 'Rice', 'A gourd seed', 'A letter'], 2],
+            ['What came out of Nolbu\'s gourd?', ['Goblins', 'Gold', 'Swallows', 'Nothing'], 0]
+          ],
+          ask: [
+            ['흥부는 어떤 사람이었어요?', '가난했지만 마음이 착했어요.', 'What kind of person was Heungbu?'],
+            ['제비는 흥부에게 무엇을 주었어요?', '박씨를 주었어요.', 'What did the swallow give Heungbu?'],
+            ['놀부의 박에서 무엇이 나왔어요?', '도깨비가 나왔어요.', 'What came out of Nolbu\'s gourd?']
+          ],
+          talk: 'Retell the story, then give your opinion: why was Nolbu punished? Use 왜냐하면 (because).',
+          starters: [['옛날에 형제가 ...', 'Long ago two brothers ...'], ['흥부는 ... 지만 ...', 'Heungbu was ... but ...'], ['왜냐하면 ...', 'Because ...']]
+        }
+      ]
+    },
+    {
+      title: 'Level 5: Culture notes',
+      when: 'Months 9 and 10',
+      read: 'Short factual texts about Korean life in the plain written style used by books and websites.',
+      speak: 'Explain a custom or a place, and compare it with your own country.',
+      texts: [
+        {
+          id: 'r9',
+          title: 'Chuseok',
+          ko: '추석',
+          kind: 'Culture note',
+          note: 'Factual writing ends nouns with 이다 and verbs with ㄴ다/는다: 만난다, 지낸다. 이며 is a written form of "and". 으면서/면서 means "while doing".',
+          lines: [
+            ['', '추석은 한국의 큰 명절이다.', 'Chuseok is a major Korean holiday.'],
+            ['', '음력 팔월 십오 일이며 보통 구월이나 시월에 있다.', 'It is the 15th day of the 8th lunar month and usually falls in September or October.'],
+            ['', '추석에는 많은 사람들이 고향에 가서 가족을 만난다.', 'At Chuseok many people go to their home towns and see their families.'],
+            ['', '그래서 고속도로가 아주 많이 막힌다.', 'So the motorways get very congested.'],
+            ['', '아침에는 조상에게 감사하는 차례를 지낸다.', 'In the morning they hold charye, a rite of thanks to their ancestors.'],
+            ['', '추석의 대표적인 음식은 송편이다.', 'The typical food of Chuseok is songpyeon.'],
+            ['', '송편은 쌀가루로 만든 반달 모양의 떡이다.', 'Songpyeon is a half moon shaped rice cake made from rice flour.'],
+            ['', '밤에는 보름달을 보면서 소원을 빈다.', 'At night people make a wish while looking at the full moon.']
+          ],
+          words: [
+            ['추석', 'chuseok', 'Chuseok, the harvest festival'],
+            ['명절', 'myeongjeol', 'Traditional holiday'],
+            ['음력', 'eumnyeok', 'Lunar calendar'],
+            ['고향', 'gohyang', 'Home town'],
+            ['고속도로', 'gosokdoro', 'Motorway'],
+            ['조상', 'josang', 'Ancestor'],
+            ['차례', 'charye', 'Ancestral rite held on holidays'],
+            ['송편', 'songpyeon', 'Half moon rice cake'],
+            ['떡', 'tteok', 'Rice cake'],
+            ['보름달', 'boreumdal', 'Full moon'],
+            ['소원', 'sowon', 'Wish']
+          ],
+          quiz: [
+            ['When is Chuseok?', ['1 January', 'The 15th day of the 8th lunar month', 'The first day of spring', '9 October'], 1],
+            ['Why are the motorways congested?', ['Roadworks', 'A parade', 'People travel to their home towns', 'Bad weather'], 2],
+            ['What is songpyeon?', ['A half moon shaped rice cake', 'A soup', 'A dance', 'A lantern'], 0]
+          ],
+          ask: [
+            ['추석은 언제예요?', '음력 팔월 십오 일이에요.', 'When is Chuseok?'],
+            ['추석에 사람들은 어디에 가요?', '고향에 가요.', 'Where do people go at Chuseok?'],
+            ['추석에 무슨 음식을 먹어요?', '송편을 먹어요.', 'What food do people eat at Chuseok?']
+          ],
+          talk: 'Describe a holiday from your own country for one minute: when it is, what people do and what they eat.',
+          starters: [['우리 나라에는 ... 이라는/라는 명절이 있어요.', 'In my country there is a holiday called ...'], ['그날 사람들은 ...', 'On that day people ...'], ['... 을/를 먹어요.', 'They eat ...']]
+        },
+        {
+          id: 'r10',
+          title: 'Seoul',
+          ko: '서울',
+          kind: 'Culture note',
+          note: '고 있다 is an ongoing state, as in 살고 있다, "are living". 을/ㄹ 수 있다 means "can". 같은 after a noun means "such as".',
+          lines: [
+            ['', '서울은 대한민국의 수도이다.', 'Seoul is the capital of the Republic of Korea.'],
+            ['', '서울에는 구백만 명이 넘는 사람들이 살고 있다.', 'More than nine million people live in Seoul.'],
+            ['', '도시 가운데로 한강이 흐른다.', 'The Han River flows through the middle of the city.'],
+            ['', '서울은 육백 년 넘게 한국의 수도였다.', 'Seoul has been Korea\'s capital for more than six hundred years.'],
+            ['', '그래서 경복궁 같은 오래된 궁궐이 남아 있다.', 'So old palaces such as Gyeongbokgung remain.'],
+            ['', '오래된 궁궐 옆에 높은 빌딩이 서 있는 모습을 볼 수 있다.', 'You can see tall buildings standing beside old palaces.'],
+            ['', '지하철이 잘되어 있어서 어디든지 쉽게 갈 수 있다.', 'The subway is well developed, so you can easily get anywhere.'],
+            ['', '서울은 전통과 현대가 함께 있는 도시이다.', 'Seoul is a city where tradition and the modern exist side by side.']
+          ],
+          words: [
+            ['수도', 'sudo', 'Capital city'],
+            ['도시', 'dosi', 'City'],
+            ['한강', 'hangang', 'The Han River'],
+            ['궁궐', 'gunggwol', 'Palace'],
+            ['경복궁', 'gyeongbokgung', 'Gyeongbokgung Palace'],
+            ['빌딩', 'bilding', 'Tall building'],
+            ['지하철', 'jihacheol', 'Subway'],
+            ['전통', 'jeontong', 'Tradition'],
+            ['현대', 'hyeondae', 'Modern times']
+          ],
+          quiz: [
+            ['How many people live in Seoul?', ['Under one million', 'About three million', 'More than nine million', 'More than fifty million'], 2],
+            ['What flows through the city?', ['The Han River', 'The Nakdong River', 'The sea', 'A canal'], 0],
+            ['Why is it easy to get around?', ['It is a small city', 'The subway is well developed', 'Taxis are free', 'Everyone cycles'], 1]
+          ],
+          ask: [
+            ['한국의 수도는 어디예요?', '서울이에요.', 'Where is the capital of Korea?'],
+            ['서울 가운데로 무슨 강이 흘러요?', '한강이 흘러요.', 'Which river flows through the middle of Seoul?'],
+            ['서울에서는 왜 어디든지 쉽게 갈 수 있어요?', '지하철이 잘되어 있어서요.', 'Why can you easily get anywhere in Seoul?']
+          ],
+          talk: 'Describe your own town or city for one minute: how big it is, what is there, and how people get around.',
+          starters: [['제 고향은 ... 이에요/예요.', 'My home town is ...'], ['... 에는 ... 이/가 있어요.', 'In ... there is ...'], ['... 을/를 볼 수 있어요.', 'You can see ...']]
+        }
+      ]
+    },
+    {
+      title: 'Level 6: History notes',
+      when: 'Months 11 and 12',
+      read: 'Short history texts with dates, causes and results, close to what a Korean school textbook says.',
+      speak: 'Summarise what happened and why it matters, in your own words.',
+      texts: [
+        {
+          id: 'r11',
+          title: 'King Sejong and Hangul',
+          ko: '세종대왕과 한글',
+          kind: 'History note',
+          note: 'Years are read as one long Sino-Korean number followed by 년. 지 못했다 means "could not". 기 어렵다 means "hard to do". 누구나 means "anyone at all".',
+          lines: [
+            ['', '세종대왕은 조선의 네 번째 왕이다.', 'King Sejong the Great was the fourth king of Joseon.'],
+            ['', '옛날 한국 사람들은 글을 쓸 때 중국의 한자를 사용했다.', 'In the past, Koreans used Chinese characters when they wrote.'],
+            ['', '하지만 한자는 배우기 어려워서 백성들은 대부분 글을 읽지 못했다.', 'But Chinese characters were hard to learn, so most ordinary people could not read.'],
+            ['', '세종대왕은 이것을 안타깝게 생각했다.', 'King Sejong felt sorry about this.'],
+            ['', '그래서 누구나 쉽게 배울 수 있는 새로운 글자를 만들었다.', 'So he made a new script that anyone could learn easily.'],
+            ['', '천사백사십삼 년에 훈민정음을 만들었고, 천사백사십육 년에 세상에 알렸다.', 'He created Hunminjeongeum in 1443 and announced it to the world in 1446.'],
+            ['', '훈민정음은 백성을 가르치는 바른 소리라는 뜻이다.', 'Hunminjeongeum means "the correct sounds for teaching the people".'],
+            ['', '이 글자가 바로 오늘날의 한글이다.', 'This script is what we call Hangul today.'],
+            ['', '한국에서는 매년 시월 구 일을 한글날로 기념한다.', 'In Korea, 9 October is celebrated every year as Hangul Day.']
+          ],
+          words: [
+            ['세종대왕', 'sejongdaewang', 'King Sejong the Great'],
+            ['조선', 'joseon', 'Joseon, the Korean kingdom of 1392 to 1897'],
+            ['왕', 'wang', 'King'],
+            ['한자', 'hanja', 'Chinese characters'],
+            ['백성', 'baekseong', 'The common people'],
+            ['글자', 'geulja', 'Letter / script'],
+            ['누구나', 'nuguna', 'Anyone'],
+            ['훈민정음', 'hunminjeongeum', 'The original name of Hangul'],
+            ['한글날', 'hangeullal', 'Hangul Day'],
+            ['기념하다', 'ginyeomhada', 'To commemorate']
+          ],
+          quiz: [
+            ['What did Koreans write with before Hangul?', ['Chinese characters', 'The Latin alphabet', 'Japanese kana', 'Nothing at all'], 0],
+            ['Why did King Sejong make a new script?', ['To trade with China', 'Ordinary people could not read', 'To write poetry', 'The old script was banned'], 1],
+            ['When is Hangul Day?', ['15 August', '1 March', '3 October', '9 October'], 3]
+          ],
+          ask: [
+            ['누가 한글을 만들었어요?', '세종대왕이 만들었어요.', 'Who made Hangul?'],
+            ['왜 새로운 글자를 만들었어요?', '한자가 어려워서 백성들이 글을 읽지 못했기 때문이에요.', 'Why did he make a new script?'],
+            ['한글날은 언제예요?', '시월 구 일이에요.', 'When is Hangul Day?']
+          ],
+          talk: 'Summarise in one minute who made Hangul, when, and why. Then say what you found easy or hard about learning it.',
+          starters: [['한글은 ... 이/가 만들었어요.', 'Hangul was made by ...'], ['왜냐하면 ...', 'Because ...'], ['저는 한글이 ... 다고 생각해요.', 'I think Hangul is ...']]
+        },
+        {
+          id: 'r12',
+          title: 'Admiral Yi Sun-sin',
+          ko: '이순신 장군',
+          kind: 'History note',
+          note: '이라고/라고 부르다 means "to call something a name". 이라는/라는 before a noun means "called". 세상을 떠나다, literally "to leave the world", is a respectful way to say someone died.',
+          lines: [
+            ['', '이순신은 조선 시대의 유명한 장군이다.', 'Yi Sun-sin is a famous commander of the Joseon period.'],
+            ['', '천오백구십이 년에 일본이 조선을 침략했다.', 'In 1592 Japan invaded Joseon.'],
+            ['', '이 전쟁을 임진왜란이라고 부른다.', 'This war is called the Imjin War.'],
+            ['', '이순신 장군은 바다에서 일본 수군과 싸웠다.', 'Admiral Yi fought the Japanese navy at sea.'],
+            ['', '그는 거북선이라는 특별한 배를 사용했다.', 'He used a special ship called the turtle ship.'],
+            ['', '명량 해전에서는 열세 척의 배로 백 척이 넘는 일본 배를 물리쳤다.', 'At the Battle of Myeongnyang he defeated more than a hundred Japanese ships with thirteen.'],
+            ['', '그는 천오백구십팔 년 마지막 전투인 노량 해전에서 세상을 떠났다.', 'He died in 1598 at the Battle of Noryang, the last battle of the war.'],
+            ['', '지금도 한국 사람들은 이순신 장군을 깊이 존경한다.', 'Even now Koreans deeply respect Admiral Yi.'],
+            ['', '서울 광화문 광장에는 그의 동상이 서 있다.', 'His statue stands in Gwanghwamun Square in Seoul.']
+          ],
+          words: [
+            ['장군', 'janggun', 'General / admiral'],
+            ['침략', 'chimnyak', 'Invasion'],
+            ['전쟁', 'jeonjaeng', 'War'],
+            ['임진왜란', 'imjinwaeran', 'The Imjin War, 1592 to 1598'],
+            ['바다', 'bada', 'Sea'],
+            ['수군', 'sugun', 'Navy (historical)'],
+            ['거북선', 'geobukseon', 'Turtle ship'],
+            ['해전', 'haejeon', 'Sea battle'],
+            ['존경하다', 'jongyeonghada', 'To respect'],
+            ['동상', 'dongsang', 'Statue']
+          ],
+          quiz: [
+            ['When did the Imjin War begin?', ['1443', '1592', '1598', '1910'], 1],
+            ['How many ships did Admiral Yi have at Myeongnyang?', ['Thirteen', 'Thirty', 'One hundred', 'Three hundred'], 0],
+            ['Where does his statue stand?', ['Busan harbour', 'Jeju Island', 'Gwanghwamun Square', 'Gyeongju'], 2]
+          ],
+          ask: [
+            ['임진왜란은 언제 시작됐어요?', '천오백구십이 년에 시작됐어요.', 'When did the Imjin War start?'],
+            ['이순신 장군은 어디에서 싸웠어요?', '바다에서 싸웠어요.', 'Where did Admiral Yi fight?'],
+            ['이순신 장군의 동상은 어디에 있어요?', '서울 광화문 광장에 있어요.', 'Where is Admiral Yi\'s statue?']
+          ],
+          talk: 'Talk for one minute about a person from history you respect: who they were, what they did and why you respect them.',
+          starters: [['제가 존경하는 사람은 ... 이에요/예요.', 'The person I respect is ...'], ['그 사람은 ...', 'That person ...'], ['그래서 저는 ...', 'That is why I ...']]
+        }
+      ]
+    }
   ]
 };
