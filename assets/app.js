@@ -2,7 +2,7 @@
   const KEY = 'korean.v1';
   const DAY = 86400000;
   const STEPS = [0, 1, 2, 4, 8, 16, 32, 64];
-  const VIEWS = [['home', 'Home'], ['course', 'Course'], ['reading', 'Reading'], ['speaking', 'Speaking'], ['hangul', 'Hangul'], ['builder', 'Builder'], ['cards', 'Flashcards'], ['quiz', 'Quiz'], ['words', 'Words'], ['settings', 'Settings']];
+  const VIEWS = [['home', 'Home'], ['course', 'Course'], ['reading', 'Reading'], ['speaking', 'Speaking'], ['guide', 'Guide'], ['hangul', 'Hangul'], ['builder', 'Builder'], ['cards', 'Flashcards'], ['quiz', 'Quiz'], ['words', 'Words'], ['settings', 'Settings']];
   const KINDS = {
     hangul: 'New letters and how to shape each one, then reading, listening, dictation and speaking practice. About 20 minutes.',
     lesson: 'A new conversation, then reading, listening, writing and speaking practice. About 20 to 25 minutes.',
@@ -84,6 +84,7 @@
   let hearing = false;
   let heard = null;
   let lib = null;
+  let guideTab = 0;
 
   function load() {
     const base = { cards: {}, hangul: {}, days: {}, fresh: { date: '', count: 0 }, course: {}, settings: { newPerDay: 10, romMode: 'auto', rate: 0.9, tiles: true, hear: false, decks: {} } };
@@ -358,7 +359,7 @@
     nav.innerHTML = VIEWS.map(function (v) {
       return '<button data-view="' + v[0] + '" class="' + (view === v[0] ? 'on' : '') + '">' + v[1] + '</button>';
     }).join('') + (daily ? '<span class="timer">Today: ' + minutes() + ' min</span>' : '');
-    const views = { home: homeView, course: courseView, reading: readingView, speaking: speakingView, hangul: hangulView, builder: builderView, cards: cardsView, quiz: quizView, words: wordsView, settings: settingsView };
+    const views = { home: homeView, course: courseView, reading: readingView, speaking: speakingView, guide: guideView, hangul: hangulView, builder: builderView, cards: cardsView, quiz: quizView, words: wordsView, settings: settingsView };
     root.innerHTML = views[view]() + (bd ? breakdownHtml() : '');
     const inp = document.getElementById('winput');
     if (inp) {
@@ -408,7 +409,7 @@
     if (picked) {
       const it = KR.hangul[picked.g].items[picked.i];
       detail = '<div class="panel detail"><div class="big">' + it[0] + '</div><div><div class="rom" style="font-size:22px;color:var(--accent)">' + esc(it[1]) + '</div>' +
-        '<div>' + esc(it[3]) + '</div><div>' + esc(KR.mouth[it[0]] || '') + '</div><div class="dim">Played as ' + it[2] + '</div>' +
+        '<div>' + esc(it[3]) + '</div>' + shapeHtml(it[0]) + '<div><b>Mouth:</b> ' + esc(KR.mouth[it[0]] || '') + '</div><div class="dim">Played as ' + it[2] + '</div>' +
         '<div class="row" style="margin-top:8px"><button class="btn small" data-act="say" data-say="' + it[2] + '">Play again</button></div></div></div>';
     }
     const groups = KR.hangul.map(function (g, gi) {
@@ -419,11 +420,34 @@
       return '<div class="deckhead"><h2>' + esc(g.name) + '</h2><button class="btn small" data-act="hquiz" data-g="' + gi + '">Quiz this group</button></div>' +
         '<p class="dim">' + esc(g.note) + '</p><div class="grid">' + cells + '</div>';
     }).join('');
-    return '<h1>Hangul</h1><p class="dim">The Korean alphabet. A green underline means you have answered that letter correctly three times.</p>' +
+    return '<h1>Hangul</h1><p class="dim">The Korean alphabet. Click a letter to hear it and see why it has that shape and how to move your mouth. A green underline means you have answered that letter correctly three times.</p>' +
+      '<div class="panel"><div class="deckhead"><div><b>Struggling to remember the letters?</b><br><span class="dim">The shapes follow a system. Read how it works first and the letters stop looking random.</span></div>' +
+      '<button class="btn primary" data-view="guide">How the alphabet works</button></div></div>' +
       '<div class="panel"><div class="deckhead"><div><b>Sound drill</b><br><span class="dim">Train your ear on the sounds English speakers mix up: soft, airy and tight consonants, and the vowel pairs ㅓ and ㅗ, ㅡ and ㅜ.</span></div>' +
       '<button class="btn primary" data-act="drill">Start</button></div></div>' +
       detail + groups +
       '<div class="row" style="margin-top:20px"><button class="btn primary" data-act="hquiz" data-g="all">Quiz all letters</button></div>';
+  }
+
+  function shapeHtml(ch) {
+    return KR.why[ch] ? '<div><b>Shape:</b> ' + esc(KR.why[ch]) + '</div>' : '';
+  }
+
+  function guideView() {
+    const g = KR.guide[guideTab];
+    const tabs = KR.guide.map(function (x, n) {
+      return '<button class="btn' + (n === guideTab ? ' on' : '') + '" data-act="gtab" data-n="' + n + '">' + esc(x.title) + '</button>';
+    }).join('');
+    const parts = g.parts.map(function (part) {
+      return '<div class="panel"><h2 style="margin-top:0">' + esc(part.h) + '</h2>' +
+        part.p.map(function (t) { return '<p>' + esc(t) + '</p>'; }).join('') +
+        (part.rows ? part.rows.map(function (r) {
+          return '<div class="line" data-act="say" data-say="' + esc(r[2] || r[0]) + '"><div><div class="ko">' + esc(r[0]) + '</div><div class="dim">' + esc(r[1]) + '</div></div></div>';
+        }).join('') : '') + '</div>';
+    }).join('');
+    return '<h1>Guide</h1><p class="dim">Why the letters look the way they do, and how Korean is put together compared with English. Click any Korean example to hear it.</p>' +
+      '<div class="row">' + tabs + '</div><div class="guide">' + parts + '</div>' +
+      '<div class="row"><button class="btn" data-view="hangul">Go to the letters</button></div>';
   }
 
   function builderView() {
@@ -733,7 +757,7 @@
   function primerHtml(s) {
     const rows = s.letters.map(function (it) {
       return '<div class="line" data-act="say" data-say="' + it.say + '"><span class="who big">' + it.ko + '</span><div>' +
-        '<div class="rom">' + esc(it.rom) + '</div><div>' + esc(it.tip) + '</div><div class="dim">' + esc(KR.mouth[it.ko] || '') + '</div></div></div>';
+        '<div class="rom">' + esc(it.rom) + '</div><div>' + esc(it.tip) + '</div>' + shapeHtml(it.ko) + '<div class="dim"><b>Mouth:</b> ' + esc(KR.mouth[it.ko] || '') + '</div></div></div>';
     }).join('');
     return '<div class="panel"><h2 style="margin-top:0">' + esc(s.primer.goal) + '</h2><p>' + esc(s.primer.note) + '</p></div>' +
       (rows ? '<div class="panel"><h2 style="margin-top:0">New letters</h2><p class="dim">Click a letter to hear it. Say it aloud each time.</p>' + rows + '</div>' : '') +
@@ -1565,6 +1589,11 @@
         break;
       case 'lpick': libPick(Number(d.n)); break;
       case 'lshow': libShow(); break;
+      case 'gtab':
+        guideTab = Number(d.n);
+        render();
+        window.scrollTo(0, 0);
+        break;
       case 'export': exportBackup(); break;
       case 'import': document.getElementById('importFile').click(); break;
       case 'reset':

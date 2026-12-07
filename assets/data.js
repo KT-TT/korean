@@ -137,6 +137,257 @@ window.KR = {
     '지하철역': '지하철력',
     '강남역': '강남녁'
   },
+  why: {
+    'ㄱ': 'A side view of the tongue: its back rises to touch the roof of the mouth and bends like the corner of this letter. That is where the sound is made.',
+    'ㄴ': 'A side view of the tongue with its tip lifted to touch the ridge behind the upper teeth, which is how you make n.',
+    'ㄷ': 'ㄴ with a line added on top. The tongue is in the same place as ㄴ, but the air is stopped and then released, so n becomes d.',
+    'ㄹ': 'A member of the tongue tip family with ㄴ and ㄷ, though its shape is an exception to the add a stroke pattern. Think of the winding line as the tongue flicking.',
+    'ㅁ': 'A picture of the mouth: a closed box, like your lips pressed shut for m.',
+    'ㅂ': 'ㅁ with its two side strokes extended upward. The lips are closed as for ㅁ, but the air bursts out through them, so m becomes b.',
+    'ㅅ': 'A picture of a tooth. The s sound is air hissing past the teeth.',
+    'ㅇ': 'A picture of the open throat. At the start of a block it is an empty placeholder with no sound. At the bottom of a block it is ng.',
+    'ㅈ': 'ㅅ with a line on top. It is made in the same area as ㅅ, but the air is stopped first and then released, so s becomes j.',
+    'ㅊ': 'ㅈ with one more stroke on top. The extra stroke means extra air: j becomes ch.',
+    'ㅋ': 'ㄱ with one more stroke. The extra stroke means extra air: g becomes k.',
+    'ㅌ': 'ㄷ with one more stroke. The extra stroke means extra air: d becomes t.',
+    'ㅍ': 'The airy member of the lips family ㅁ, ㅂ, ㅍ. In the original design it is ㅂ with a stroke added, and the extra stroke means extra air: b becomes p. It still looks like the ㅁ box with its lines extended outward.',
+    'ㅎ': 'The throat circle ㅇ with strokes added on top, like a hat. Breath pushed through the open throat makes h.',
+    'ㄲ': 'ㄱ written twice. A doubled letter is the same sound made tense: tighten your throat and release it with no puff of air.',
+    'ㄸ': 'ㄷ written twice. A doubled letter is the same sound made tense: tighten your throat and release it with no puff of air.',
+    'ㅃ': 'ㅂ written twice. A doubled letter is the same sound made tense: tighten your throat and release it with no puff of air.',
+    'ㅆ': 'ㅅ written twice. A doubled letter is the same sound made tense: a sharper, stronger s.',
+    'ㅉ': 'ㅈ written twice. A doubled letter is the same sound made tense: tighten your throat and release it with no puff of air.',
+    'ㅣ': 'A standing line, which stands for a person. It is one of the three strokes every vowel is built from.',
+    'ㅡ': 'A flat line, which stands for the flat earth. It is one of the three strokes every vowel is built from.',
+    'ㅏ': 'The person line ㅣ with a short stroke on the right. The short stroke began as a dot standing for heaven, the sky, the third building block. Stroke on the right: a.',
+    'ㅓ': 'ㅣ with the short stroke on the left. It is the mirror image of ㅏ, and the sound is its darker partner: eo.',
+    'ㅗ': 'The earth line ㅡ with the short stroke above it, like the sun over the horizon: o.',
+    'ㅜ': 'ㅡ with the short stroke below it. It is the mirror image of ㅗ, and the sound is its darker partner: u.',
+    'ㅑ': 'ㅏ with a second short stroke. A doubled stroke always adds a y sound in front: a becomes ya.',
+    'ㅕ': 'ㅓ with a second short stroke. A doubled stroke always adds a y sound in front: eo becomes yeo.',
+    'ㅛ': 'ㅗ with a second short stroke. A doubled stroke always adds a y sound in front: o becomes yo.',
+    'ㅠ': 'ㅜ with a second short stroke. A doubled stroke always adds a y sound in front: u becomes yu.',
+    'ㅐ': 'ㅏ and ㅣ written together. It began as a glide from a to i and settled into the single sound ae.',
+    'ㅔ': 'ㅓ and ㅣ written together. It began as a glide from eo to i and settled into the single sound e. Today it sounds almost the same as ㅐ.',
+    'ㅒ': 'ㅑ and ㅣ written together: ㅐ with a y in front, yae.',
+    'ㅖ': 'ㅕ and ㅣ written together: ㅔ with a y in front, ye.',
+    'ㅘ': 'ㅗ and ㅏ written together and said quickly as one sound: o plus a is wa.',
+    'ㅙ': 'ㅗ and ㅐ written together: o plus ae is wae.',
+    'ㅚ': 'ㅗ and ㅣ written together. Today most people say it as we.',
+    'ㅝ': 'ㅜ and ㅓ written together and said quickly as one sound: u plus eo is wo.',
+    'ㅞ': 'ㅜ and ㅔ written together: u plus e is we.',
+    'ㅟ': 'ㅜ and ㅣ written together: u plus i is wi.',
+    'ㅢ': 'ㅡ and ㅣ written together: eu gliding into i is ui.'
+  },
+  guide: [
+    {
+      title: 'How the alphabet works',
+      parts: [
+        {
+          h: 'The letters are not random',
+          p: [
+            'Hangul was designed on purpose in the 1440s so that ordinary people could learn to read. The letters are diagrams. A consonant shows what your mouth is doing, and a vowel is built from three simple strokes.',
+            'That means you do not have to memorise 40 unrelated shapes. Learn five consonant shapes and three vowel strokes, and every other letter is one of those with something added.'
+          ]
+        },
+        {
+          h: 'Five shapes, five places in the mouth',
+          p: ['Each of these is a picture of the part of the mouth that makes the sound. Say each one and notice where the action is.'],
+          rows: [
+            ['ㄱ', 'The back of the tongue lifted against the roof of the mouth. g', '가'],
+            ['ㄴ', 'The tip of the tongue touching behind the upper teeth. n', '나'],
+            ['ㅁ', 'The lips closed, drawn as a box. m', '마'],
+            ['ㅅ', 'A tooth, with air hissing past it. s', '사'],
+            ['ㅇ', 'The open throat. Silent at the start of a block.', '아']
+          ]
+        },
+        {
+          h: 'Add a stroke, add force',
+          p: ['Every other consonant comes from one of those five. Adding a stroke makes the sound stronger, and in modern Korean writing a letter twice makes it tense. Play each row and listen to the same mouth position getting stronger.'],
+          rows: [
+            ['ㄱ ㅋ ㄲ', 'Back of the tongue: g, then airy k, then tense kk', '가, 카, 까'],
+            ['ㄴ ㄷ ㅌ ㄸ', 'Tongue tip: n, then d, then airy t, then tense tt. ㄹ belongs here too.', '나, 다, 타, 따'],
+            ['ㅁ ㅂ ㅍ ㅃ', 'Lips: m, then b, then airy p, then tense pp', '마, 바, 파, 빠'],
+            ['ㅅ ㅈ ㅊ ㅆ ㅉ', 'Teeth: s, then j, then airy ch, then tense ss and jj', '사, 자, 차, 싸, 짜'],
+            ['ㅇ ㅎ', 'Throat: silent, then breathy h', '아, 하']
+          ]
+        },
+        {
+          h: 'Three strengths of the same sound',
+          p: [
+            'English has two strengths, such as b and p. Korean has three, and this is the hardest part of the alphabet for English speakers.',
+            'Plain (ㄱ ㄷ ㅂ ㅈ): relaxed, with only a light puff of air. Airy (ㅋ ㅌ ㅍ ㅊ): a strong puff. Hold your hand in front of your mouth and you should feel it clearly. Tense (ㄲ ㄸ ㅃ ㅉ ㅆ): tighten your throat and let go with no puff at all.',
+            'A useful comparison: the p in "pin" has a strong puff like ㅍ, while the p in "spin" has almost none and is close to ㅃ, though the Korean sound is tighter. The Sound drill on the Hangul page trains your ear on these.'
+          ],
+          rows: [
+            ['달 탈 딸', 'Moon, mask, daughter. Only the strength of the first sound differs.', '달, 탈, 딸'],
+            ['불 풀 뿔', 'Fire, grass, horn.', '불, 풀, 뿔']
+          ]
+        },
+        {
+          h: 'Vowels are built from three strokes',
+          p: ['A standing line ㅣ for a person, a flat line ㅡ for the earth, and a short stroke that began as a dot for heaven, the sky. Where the short stroke sits tells you the vowel.'],
+          rows: [
+            ['ㅣ ㅡ', 'The two base lines: i and eu', '이, 으'],
+            ['ㅏ ㅓ', 'Short stroke to the right is a, to the left is eo', '아, 어'],
+            ['ㅗ ㅜ', 'Short stroke above is o, below is u', '오, 우'],
+            ['ㅑ ㅕ ㅛ ㅠ', 'Two short strokes add a y in front: ya, yeo, yo, yu', '야, 여, 요, 유'],
+            ['ㅐ ㅔ', 'A vowel joined with ㅣ: ae and e, which sound almost the same today', '애, 에'],
+            ['ㅘ ㅝ', 'Two vowels said quickly as one: o plus a is wa, u plus eo is wo', '와, 워']
+          ]
+        },
+        {
+          h: 'Bright and dark vowels',
+          p: [
+            'ㅏ and ㅗ, with the stroke pointing right or up, are called bright vowels. ㅓ and ㅜ, with the stroke pointing left or down, are called dark vowels.',
+            'This matters later. When you put a verb into the polite form, a stem whose last vowel is ㅏ or ㅗ takes 아요 and every other stem takes 어요. The one big exception is 하다, to do, which becomes 해요.'
+          ],
+          rows: [
+            ['좋아요', 'The stem 좋 has the bright vowel ㅗ, so it takes 아요. "It is good."', '좋아요'],
+            ['먹어요', 'The stem 먹 has the dark vowel ㅓ, so it takes 어요. "I eat."', '먹어요']
+          ]
+        },
+        {
+          h: 'Letters are stacked into blocks',
+          p: [
+            'Letters are not written in a row. They are packed into square blocks, and each block is one syllable, one beat. Inside a block you read left to right, then top to bottom.',
+            'A block always starts with a consonant. If the syllable starts with a vowel sound, the silent ㅇ fills the first spot. Tall vowels go to the right of the consonant and flat vowels go underneath it. A final consonant, if there is one, goes at the bottom.'
+          ],
+          rows: [
+            ['ㄴ + ㅏ = 나', 'Tall vowel, so it sits on the right. "na"', '나'],
+            ['ㄴ + ㅗ = 노', 'Flat vowel, so it sits underneath. "no"', '노'],
+            ['ㅎ + ㅏ + ㄴ = 한', 'A final consonant goes at the bottom. "han"', '한'],
+            ['ㄱ + ㅡ + ㄹ = 글', 'Stacked top to bottom. "geul"', '글'],
+            ['한글', 'Two blocks, two beats: Hangul', '한글']
+          ]
+        },
+        {
+          h: 'Sounds that do not match English',
+          p: [
+            'Korean has no f, v, z or th. Borrowed words use the nearest sound, so f becomes ㅍ and v becomes ㅂ.',
+            'ㄹ is one letter for both r and l. Between vowels it is a quick tap of the tongue. At the end of a syllable it is closer to l.',
+            'ㅓ and ㅡ have no English letter. ㅓ is like the vowel in "son" with the mouth open and lips relaxed. ㅡ is like saying "oo" while smiling, with the lips pulled flat.',
+            'A stop sound at the bottom of a block (the k, t and p sounds) is cut off, not released, when it ends a word or comes before another consonant. In 밥 your lips close for the last ㅂ and stay closed. When a vowel follows, the consonant slides over to the next block instead: 밥이 is said 바비.',
+            'English stresses one syllable in a word and squashes the rest. Korean gives every block about the same weight, so say each beat evenly.'
+          ],
+          rows: [
+            ['커피', 'Coffee. The f becomes ㅍ.', '커피'],
+            ['비디오', 'Video. The v becomes ㅂ.', '비디오'],
+            ['라디오', 'Radio. ㄹ at the start is the tapped sound.', '라디오'],
+            ['밥', 'Cooked rice. The lips close on the last sound and stay closed.', '밥']
+          ]
+        }
+      ]
+    },
+    {
+      title: 'How Korean differs from English',
+      parts: [
+        {
+          h: 'The verb comes last',
+          p: ['English order is subject, verb, object. Korean order is subject, object, verb. Whatever else moves, the verb ends the sentence.'],
+          rows: [
+            ['저는 커피를 마셔요.', 'Word for word: I, coffee, drink. "I drink coffee."'],
+            ['저는 학교에 가요.', 'Word for word: I, school to, go. "I go to school."']
+          ]
+        },
+        {
+          h: 'Small tags after nouns show who does what',
+          p: [
+            'English uses word order to show who did what to whom. Korean attaches a short tag, called a particle, to the end of each noun instead.',
+            '은 or 는 marks the topic, 이 or 가 the subject, 을 or 를 the object, 에 a destination or time, and 에서 the place where something happens. Each pair has one form for after a consonant and one for after a vowel.'
+          ],
+          rows: [
+            ['친구가 저를 봐요.', 'Friend plus 가, me plus 를. "My friend sees me."'],
+            ['제가 친구를 봐요.', 'I plus 가 (저 changes to 제 before 가), friend plus 를. "I see my friend."']
+          ]
+        },
+        {
+          h: 'Words that are obvious get dropped',
+          p: ['If everyone knows who or what you mean, you leave it out. "I" and "you" are dropped most of the time, so a whole sentence can be a single verb.'],
+          rows: [
+            ['먹었어요?', 'Just the verb "ate" as a question. "Did you eat?"'],
+            ['네, 먹었어요.', '"Yes, I ate."']
+          ]
+        },
+        {
+          h: 'Verbs change for time and politeness, not for the person',
+          p: ['English says I go but she goes. A Korean verb is the same for everyone. Its ending changes to show when something happens and how polite you are being.'],
+          rows: [
+            ['가요', '"I go", "you go", "she goes", "they go". All the same.'],
+            ['갔어요', 'Past: "went"'],
+            ['갈 거예요', 'Future: "will go"']
+          ]
+        },
+        {
+          h: 'Politeness is built into the grammar',
+          p: ['Every sentence shows how you relate to the listener through the verb ending. This course teaches the polite 요 style, which is right for strangers, shops, colleagues and anyone older. You will meet the others in reading.'],
+          rows: [
+            ['가', 'Casual, for close friends your own age and younger people'],
+            ['가요', 'Polite, for everyday use'],
+            ['갑니다', 'Formal, for announcements, the news and presentations']
+          ]
+        },
+        {
+          h: 'No "a" or "the", and plurals are optional',
+          p: ['Korean has no articles and no grammatical gender. A noun on its own can mean one or many, and context decides.'],
+          rows: [
+            ['사과가 있어요.', '"There is an apple", "there are apples" or "I have the apples", depending on the situation.']
+          ]
+        },
+        {
+          h: 'Describing words behave like verbs',
+          p: ['In English you need "is" before an adjective. In Korean the describing word is itself a kind of verb and takes almost all the same endings, including every polite ending in this course.'],
+          rows: [
+            ['날씨가 좋아요.', 'Word for word: weather, is good. "The weather is good."'],
+            ['커피가 뜨거워요.', 'Word for word: coffee, is hot. "The coffee is hot."']
+          ]
+        },
+        {
+          h: '"To be" and "to have" work differently',
+          p: ['Saying that one thing is another uses 이에요 after a consonant or 예요 after a vowel, attached to the noun. Saying that something exists, or that you have it, uses 있어요. The opposite is 없어요.'],
+          rows: [
+            ['저는 학생이에요.', '"I am a student."'],
+            ['시간이 있어요.', 'Word for word: time exists. "I have time."'],
+            ['시간이 없어요.', '"I have no time."']
+          ]
+        },
+        {
+          h: 'Questions keep the same word order',
+          p: ['English rearranges a sentence to ask a question. In the polite style Korean changes nothing except the voice, which rises at the end. Question words stay where the answer would go.'],
+          rows: [
+            ['집에 가요.', 'Falling voice: "I am going home."'],
+            ['집에 가요?', 'Rising voice: "Are you going home?"'],
+            ['뭐 먹어요?', 'Word for word: what, eat? "What are you eating?"']
+          ]
+        },
+        {
+          h: 'Descriptions come before, markers come after',
+          p: ['English puts "at", "to" and "from" before a noun. Korean puts them after. English puts a long description after a noun, as in "the book that I read". Korean puts all of it before.'],
+          rows: [
+            ['학교에서', 'Word for word: school at. "At school."'],
+            ['제가 읽은 책', 'Word for word: I read, book. "The book that I read."']
+          ]
+        },
+        {
+          h: 'Two sets of numbers',
+          p: ['Korean has native numbers and a second set that came from Chinese. Native numbers count things, people, hours and age. The second set is for dates, money, minutes and phone numbers.'],
+          rows: [
+            ['하나, 둘, 셋', 'Native: one, two, three'],
+            ['일, 이, 삼', 'From Chinese: one, two, three']
+          ]
+        },
+        {
+          h: 'Many words are borrowed from English',
+          p: ['Once you can read Hangul you already know hundreds of words. Sound them out block by block.'],
+          rows: [
+            ['버스', 'Bus'],
+            ['컴퓨터', 'Computer'],
+            ['아이스크림', 'Ice cream']
+          ]
+        }
+      ]
+    }
+  ],
   primer: [
     {
       title: 'Hangul 1: basic vowels',

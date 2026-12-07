@@ -209,6 +209,7 @@ input.text:focus { outline: 0; border-color: var(--accent); }
 .dayrow .t .ko { font-size: 18px; margin-right: 8px; }
 .line .who.wide { min-width: 48px; }
 h1.ko { font-size: 32px; }
+.guide .line .ko { font-size: 28px; letter-spacing: 2px; }
 .starter { font-size: 22px; }
 .starter .dim { display: block; font-size: 14px; }
 .dayrow .s { color: var(--dim); font-size: 14px; }

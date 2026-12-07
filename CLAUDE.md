@@ -29,6 +29,7 @@ It is also published for phone use with GitHub Pages from the public repository 
 
 - `PLAN.md` is the one year plan: month themes, grammar, and the reading and speaking ladders. It marks what is built and what is still to write. Follow it when adding course months or texts, and update its status column.
 - `KR.library` holds the graded texts behind the Reading and Speaking pages: six levels, each text with `lines` as `[speaker, korean, english]`, `words`, an English `quiz`, Korean `ask` questions with model answers, and a `talk` prompt with `starters`. Progress is keyed by text `id` (`r1`, `r2`), so never reuse or renumber ids. Manga and webtoon chapters are copyrighted, so comic scenes are original.
+- `KR.why` explains the shape of each letter and `KR.guide` holds the Guide page (how the alphabet works, how Korean differs from English). Guide `rows` are `[korean shown, explanation, optional text to speak]`.
 
 ## Working rules
 
