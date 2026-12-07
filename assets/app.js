@@ -394,7 +394,7 @@
       notice = '<div class="panel notice"><b>No Korean voice found.</b> Audio needs a Korean voice. ' +
         'Chrome normally offers one called Google 한국의 when you are online. You can also add one in Windows Settings, Time and language, Speech, Add voices, Korean.</div>';
     }
-    return '<h1>안녕하세요</h1><p class="dim">Welcome back. A little every day works better than a lot once a week.</p>' +
+    return '<h1>안녕하세요 <span class="gloss"><span class="rom">annyeonghaseyo</span> Hello</span></h1><p class="dim">Welcome back. A little every day works better than a lot once a week.</p>' +
       '<div class="stats">' +
       '<div class="stat"><b>' + streak() + '</b><span>day streak</span></div>' +
       '<div class="stat"><b>' + due + '</b><span>cards due</span></div>' +
