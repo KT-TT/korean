@@ -385,6 +385,33 @@ a { color: var(--accent); }
 .pbox::after { content: ""; position: absolute; top: 0; bottom: 0; left: 50%; border-left: 1px dashed #d0d0d0; z-index: -1; }
 .pbox.trace { color: #c6c6c6; }
 .pline { height: 46px; border-bottom: 1px solid #888; }
+.book { font-size: 15px; line-height: 1.5; }
+.book h1 { font-size: 34px; margin-top: 60px; }
+.book .sub { font-size: 19px; color: #444; margin-bottom: 28px; }
+.book h2 { font-size: 22px; color: #000; margin: 0 0 8px; padding-bottom: 6px; border-bottom: 2px solid #000; }
+.book h3 { font-size: 16px; color: #000; margin: 18px 0 4px; break-after: avoid; }
+.book .unit { break-before: page; margin-top: 44px; }
+.book .ex { margin-top: 14px; }
+.book .ex > h3 { background: #eee; padding: 4px 8px; }
+.book ol, .book ul { margin: 6px 0; padding-left: 24px; }
+.book li { margin: 6px 0; break-inside: avoid; }
+.book .eg b, .book li b { font-size: 17px; font-weight: 600; margin-right: 6px; }
+.book .choices { display: flex; flex-wrap: wrap; gap: 2px 26px; margin-top: 2px; }
+.book .gap { display: inline-block; width: 90px; border-bottom: 1px solid #555; }
+.book .cols { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px 12px; font-size: 20px; margin: 10px 0; }
+.book .cols.two { grid-template-columns: repeat(2, 1fr); }
+.book .cols.two .gap { width: 190px; }
+.book .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; font-size: 17px; }
+.book table { width: 100%; border-collapse: collapse; margin: 8px 0; }
+.book td, .book th { border: 1px solid #888; padding: 7px 8px; text-align: left; vertical-align: top; color: #111; }
+.book .conv td { border-width: 0 0 1px; }
+.book .conv span { color: #555; font-size: 13px; }
+.book .vtable td { height: 38px; width: 22%; }
+.book .vtable td:first-child, .book .vtable td:nth-child(2) { width: 17%; }
+.book .text p { font-size: 20px; margin: 4px 0; }
+.book .kotitle { font-size: 22px; }
+.book .keyrow { font-size: 13px; break-inside: avoid; }
+.book .pline { height: 34px; }
 @media (hover: none) {
   kbd { display: none; }
 }
@@ -459,4 +486,6 @@ a { color: var(--accent); }
   main { max-width: none; padding: 0; }
   body { background: #fff; }
   .paper { border: 0; padding: 0; margin: 0; overflow: visible; }
+  .book .unit { margin-top: 0; }
+  .book h1 { margin-top: 120px; }
 }

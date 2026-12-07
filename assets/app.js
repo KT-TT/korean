@@ -528,17 +528,181 @@
     return { title: l.title, letters: [], items: lessonItems(l) };
   }
 
+  function copyBlock(it) {
+    const plain = it.ko.replace(/[.,!?]/g, '');
+    const head = '<div class="phead"><b>' + esc(it.ko) + '</b>' + esc(it.rom) + ' · ' + esc(it.en) + '</div>';
+    if (plain.indexOf(' ') >= 0 || plain.length > 5) return '<div class="pitem">' + head + '<div class="pline"></div><div class="pline"></div></div>';
+    return '<div class="pitem">' + head + prow(plain.split(''), 1) + prow([], 0) + '</div>';
+  }
+
+  function letterBlock(it) {
+    return '<div class="pitem"><div class="phead"><b>' + it.ko + '</b>' + esc(it.rom) + '</div>' + prow([it.ko], 3) + (it.say !== it.ko ? prow([it.say], 3) : '') + '</div>';
+  }
+
+  function bookHtml() {
+    const key = [];
+    const abc = ['a', 'b', 'c', 'd'];
+    let unit = 0;
+    let exn = 0;
+    function rot(list, n) {
+      const k = n % list.length;
+      return list.slice(k).concat(list.slice(0, k));
+    }
+    function start(title, lead) {
+      unit++;
+      exn = 0;
+      return '<section class="unit"><h2>Unit ' + unit + ': ' + esc(title) + '</h2>' + (lead ? '<p>' + esc(lead) + '</p>' : '');
+    }
+    function ex(title, body, answers) {
+      exn++;
+      if (answers) key.push({ u: unit, e: exn, a: answers });
+      return '<div class="ex"><h3>Exercise ' + exn + ': ' + esc(title) + '</h3>' + body + '</div>';
+    }
+    function list(items, f) {
+      return '<ol>' + items.map(function (it, n) { return '<li>' + f(it, n) + '</li>'; }).join('') + '</ol>';
+    }
+    function circle(qs, show) {
+      const ans = [];
+      const body = list(qs, function (q, n) {
+        const o = rot(q[1], n + 1);
+        ans.push(abc[o.indexOf(q[1][q[2]])] + ') ' + q[1][q[2]]);
+        return (show ? show(q, n) : esc(q[0])) + '<div class="choices">' + o.map(function (x, i) { return '<span>' + abc[i] + ') ' + esc(x) + '</span>'; }).join('') + '</div>';
+      });
+      return [body, ans];
+    }
+    function read(parts) {
+      return parts.map(function (p) {
+        return '<h3>' + esc(p.h) + '</h3>' + p.p.map(function (t) { return '<p>' + esc(t) + '</p>'; }).join('') +
+          (p.rows ? '<ul class="eg">' + p.rows.map(function (r) { return '<li><b>' + esc(r[0]) + '</b> ' + esc(r[1]) + '</li>'; }).join('') + '</ul>' : '');
+      }).join('');
+    }
+    function qsOf(parts) {
+      return parts.reduce(function (a, p) { return a.concat(p.q || []); }, []);
+    }
+    function blank(text) {
+      return esc(text) + ' <span class="gap"></span>';
+    }
+    function apart(ch) {
+      const c = ch.charCodeAt(0) - 0xAC00;
+      return [CHO[Math.floor(c / 588)], JUNG[Math.floor(c / 28) % 21], JONG[c % 28]].filter(Boolean).join(' + ');
+    }
+    let out = '<section class="cover"><h1>Korean Beginner Workbook</h1><p class="sub">From the alphabet to your first sentences</p>' +
+      '<p>This workbook starts from nothing. The first units teach you to read and write Hangul, the Korean alphabet, and explain why each letter looks the way it does. The middle units show how a Korean sentence is put together. The last units put that to work in real conversations, grammar practice and two short reading texts.</p>' +
+      '<h3>How to use it</h3><ul><li>Do one unit a day with a pen or pencil. Most take 20 to 30 minutes.</li><li>Say everything aloud as you write it. If you can, use the app at the same time to hear each word.</li>' +
+      '<li>In the tracing boxes, write over the grey copies first, then fill the empty boxes. Strokes go from top to bottom and from left to right.</li>' +
+      '<li>Check your answers in the answer key at the back only after you finish a unit.</li><li>Come back to a unit a few days later and redo the exercises on plain paper.</li></ul></section>';
+
+    KR.primer.forEach(function (pr, i) {
+      const letters = pr.review ? [] : letterItems(pr.letters);
+      const words = pr.words.map(function (x) { return { ko: x[0], rom: x[1], en: x[2] }; });
+      const parts = (pr.guide || []).map(function (n) { return KR.guide[0].parts[n]; });
+      out += start(pr.title, pr.note) + read(parts);
+      if (parts.length) {
+        const c = circle(qsOf(parts));
+        out += ex('Circle the right answer', c[0], c[1]);
+      }
+      if (letters.length) {
+        out += ex('Trace and write the letters', '<p>Say the sound each time you write it. The second row of each letter shows it inside a block.</p>' + letters.map(letterBlock).join(''));
+        out += ex('Write the sound of each letter in English letters', '<div class="cols">' + rot(letters, 3).map(function (it) { return '<span>' + blank(it.ko) + '</span>'; }).join('') + '</div>',
+          rot(letters, 3).map(function (it) { return it.ko + ' = ' + it.rom; }));
+      }
+      const syl = [];
+      words.forEach(function (w) {
+        w.ko.split('').forEach(function (ch) { if (/[가-힣]/.test(ch) && syl.indexOf(ch) < 0) syl.push(ch); });
+      });
+      out += ex('Break each block into its letters', '<p>For example, 한 = ㅎ + ㅏ + ㄴ.</p><div class="cols two">' + syl.slice(0, 10).map(function (ch) { return '<span>' + blank(ch + ' =') + '</span>'; }).join('') + '</div>',
+        syl.slice(0, 10).map(function (ch) { return ch + ' = ' + apart(ch); }));
+      out += ex('Write how each word sounds in English letters', '<div class="cols two">' + words.slice(0, 10).map(function (w) { return '<span>' + blank(w.ko) + '</span>'; }).join('') + '</div>',
+        words.slice(0, 10).map(function (w) { return w.ko + ' = ' + w.rom; }));
+      if (pr.review) {
+        const set = words.slice(0, 8);
+        const right = rot(set, 3);
+        out += ex('Match each word to its meaning', '<p>Write the letter of the meaning next to each word.</p><div class="pair"><ol>' + set.map(function (w) { return '<li>' + blank(w.ko) + '</li>'; }).join('') + '</ol><ol type="a">' +
+          right.map(function (w) { return '<li>' + esc(w.en) + '</li>'; }).join('') + '</ol></div>',
+          set.map(function (w) { return w.ko + ' = ' + 'abcdefgh'[right.indexOf(w)] + ') ' + w.en; }));
+      }
+      out += ex('Read, copy and say', words.slice(0, 8).map(copyBlock).join('')) + '</section>';
+    });
+
+    KR.basics.forEach(function (b) {
+      const parts = b.parts.map(function (n) { return KR.guide[1].parts[n]; });
+      const c = circle(qsOf(parts));
+      out += start(b.title, b.goal + ' You do not need to memorise the example words yet.') + read(parts) + ex('Circle the right answer', c[0], c[1]) + '</section>';
+    });
+
+    KR.course[0].lessons.forEach(function (l) {
+      const lines = lineItems(l);
+      const multi = lines.filter(function (it) { return it.ko.split(' ').length > 1; }).slice(0, 5);
+      const words = l.words.map(function (x) { return { ko: x[0], rom: x[1], en: x[2] }; });
+      out += start(l.title, l.goal + ' ' + l.note) +
+        '<h3>Conversation</h3><table class="conv">' + l.lines.map(function (x) {
+          return '<tr><td>' + (x[0] === 'B' ? 'You' : 'A') + '</td><td><b>' + esc(x[1]) + '</b><br><span>' + esc(x[2]) + '</span></td><td>' + esc(x[3]) + '</td></tr>';
+        }).join('') + '</table>' +
+        '<h3>Words and phrases</h3><ul class="eg">' + words.map(function (w) { return '<li><b>' + esc(w.ko) + '</b> ' + esc(w.rom) + ' · ' + esc(w.en) + '</li>'; }).join('') + '</ul>' +
+        ex('Copy each line and say it aloud', list(lines, function (it) { return '<b>' + esc(it.ko) + '</b><div class="pline"></div>'; }));
+      const gaps = multi.map(function (it, n) {
+        const w = it.ko.split(' ');
+        const k = n % w.length;
+        const a = w[k].replace(/[.,!?]/g, '');
+        return { a: a, shown: w.map(function (x, m) { return m === k ? x.replace(a, '______') : x; }).join(' '), en: it.en };
+      });
+      out += ex('Fill in the missing word', '<p>Choose from: ' + rot(gaps, 2).map(function (g) { return '<b>' + esc(g.a) + '</b>'; }).join(', ') + '</p>' +
+        list(gaps, function (g) { return '<b>' + esc(g.shown) + '</b><br>' + esc(g.en); }), gaps.map(function (g) { return g.a; }));
+      out += ex('Put the words in order', list(multi, function (it) {
+        return esc(rot(it.ko.replace(/[.,!?]/g, '').split(' '), 1).join(' / ')) + '<br>' + esc(it.en) + '<div class="pline"></div>';
+      }), multi.map(function (it) { return it.ko; }));
+      out += ex('Write these in Korean', list(lines.slice(0, 4).concat(words.slice(0, 3)), function (it) { return esc(it.en) + '<div class="pline"></div>'; }),
+        lines.slice(0, 4).concat(words.slice(0, 3)).map(function (it) { return it.ko; })) + '</section>';
+    });
+
+    const ps = KR.particles.filter(function (p, n) { return n % 2 === 0; });
+    const pc = circle(ps.map(function (p) { return [p[0], [p[0].match(/\{(.+?)\}/)[1]].concat(p[2]), 0]; }), function (q, n) {
+      return '<b>' + esc(ps[n][0].replace(/\{.+?\}/, '___')) + '</b><br>' + esc(ps[n][1]);
+    });
+    out += start('Particles', 'Particles are the small tags after a noun that show its job in the sentence. Many come in pairs: one form after a consonant and one after a vowel.') +
+      '<ul class="eg"><li><b>은 / 는</b> the topic, what the sentence is about</li><li><b>이 / 가</b> the subject, who or what does or is something</li><li><b>을 / 를</b> the object, the thing the action is done to</li>' +
+      '<li><b>에</b> a destination, a location with 있어요, or a time</li><li><b>에서</b> the place where an action happens, or a starting point</li><li><b>하고</b> with a person</li><li><b>도</b> too</li></ul>' +
+      ex('Circle the missing particle', pc[0], pc[1].map(function (a, n) { return a + '. ' + ps[n][3]; })) + '</section>';
+
+    const vs = KR.verbs.slice(0, 13);
+    const rules = KR.verbRules;
+    out += start('Verb endings', 'A dictionary form ends in 다. Take off 다 to get the stem, then add an ending. This unit uses the polite 요 style.') +
+      '<ul class="eg">' + ['bright', 'dark', 'merge', 'ha', 'past', 'future'].map(function (k) { return '<li>' + esc(rules[k]) + '</li>'; }).join('') + '</ul>' +
+      '<p>Examples: 먹다 becomes 먹어요, 먹었어요, 먹을 거예요. 가다 becomes 가요, 갔어요, 갈 거예요.</p>' +
+      ex('Complete the table', '<table class="vtable"><tr><th>Dictionary form</th><th>Meaning</th><th>Present</th><th>Past</th><th>Future</th></tr>' +
+        vs.map(function (v) { return '<tr><td><b>' + v[0] + '</b></td><td>' + esc(v[1]) + '</td><td></td><td></td><td></td></tr>'; }).join('') + '</table>',
+        vs.map(function (v) { return v[0] + ': ' + v[2] + ', ' + v[3] + ', ' + v[4]; })) + '</section>';
+
+    const ms = KR.mistakes.slice(0, 10);
+    out += start('Spot the mistake', 'Each sentence has one wrong word. Underline it, then write the whole sentence correctly.') +
+      ex('Correct each sentence', list(ms, function (m) { return '<b>' + esc(m[0]) + '</b><br>' + esc(m[2]) + '<div class="pline"></div>'; }),
+        ms.map(function (m) { return m[1] + ' ' + m[3]; })) + '</section>';
+
+    KR.library[0].texts.forEach(function (x) {
+      const c = circle(x.quiz);
+      out += start('Reading: ' + x.title, x.note) +
+        '<h3 class="kotitle">' + esc(x.ko) + '</h3><div class="text">' + x.lines.map(function (ln) { return '<p>' + esc(ln[1]) + '</p>'; }).join('') + '</div>' +
+        '<h3>Words</h3><ul class="eg">' + x.words.map(function (w) { return '<li><b>' + esc(w[0]) + '</b> ' + esc(w[1]) + ' · ' + esc(w[2]) + '</li>'; }).join('') + '</ul>' +
+        ex('Copy the text out by hand', '<div class="pline"></div><div class="pline"></div><div class="pline"></div><div class="pline"></div><div class="pline"></div><div class="pline"></div><div class="pline"></div><div class="pline"></div>') +
+        ex('Circle the right answer', c[0], c[1]) +
+        ex('Answer in Korean with a full sentence', list(x.ask, function (q) { return '<b>' + esc(q[0]) + '</b><div class="pline"></div>'; }), x.ask.map(function (q) { return q[1]; })) +
+        ex('Translate each sentence into English', list(x.lines, function (ln) { return '<b>' + esc(ln[1]) + '</b><div class="pline"></div>'; }), x.lines.map(function (ln) { return ln[2]; })) +
+        ex('Now write about yourself', '<p>' + esc(x.talk) + '</p><div class="pline"></div><div class="pline"></div><div class="pline"></div><div class="pline"></div><div class="pline"></div>') + '</section>';
+    });
+
+    out += '<section class="unit"><h2>Answer key</h2>' + key.map(function (k) {
+      return '<p class="keyrow"><b>Unit ' + k.u + ', exercise ' + k.e + '</b><br>' + k.a.map(function (a, n) { return (n + 1) + '. ' + esc(a); }).join(' &nbsp; ') + '</p>';
+    }).join('') + '</section>';
+    return '<div class="paper book">' + out + '</div>';
+  }
+
   function sheetHtml(key) {
+    if (key === 'book') return bookHtml();
     const d = sheetData(key);
     const letters = d.letters.map(function (it) {
       return '<div class="pitem"><div class="phead"><b>' + it.ko + '</b>' + esc(it.rom) + '</div>' + prow([it.ko], 3) + (it.say !== it.ko ? prow([it.say], 3) : '') + '</div>';
     }).join('');
-    const items = d.items.map(function (it) {
-      const plain = it.ko.replace(/[.,!?]/g, '');
-      const head = '<div class="phead"><b>' + esc(it.ko) + '</b>' + esc(it.rom) + ' · ' + esc(it.en) + '</div>';
-      if (plain.indexOf(' ') >= 0 || plain.length > 5) return '<div class="pitem">' + head + '<div class="pline"></div><div class="pline"></div></div>';
-      return '<div class="pitem">' + head + prow(plain.split(''), 1) + prow([], 0) + '</div>';
-    }).join('');
+    const items = d.items.map(copyBlock).join('');
     return '<div class="paper"><h1>' + esc(d.title) + '</h1>' +
       '<p class="pnote">Say each one aloud as you write it. Trace the grey copies first, then fill the empty boxes. Strokes go from top to bottom and from left to right, and each block should fill its box.</p>' +
       letters + items + '</div>';
@@ -564,7 +728,10 @@
       return '<div class="panel"><h2 style="margin-top:0">Week ' + (wi + 1) + ': ' + esc(w.title) + '</h2><div class="days">' +
         w.lessons.map(function (l, li) { return link('l:' + wi + ':' + li, 'Lesson ' + (li + 1), l.title); }).join('') + '</div></div>';
     }).join('');
-    return '<h1>Printouts</h1><p class="dim">Handwriting practice sheets to print. Writing by hand makes the letters and words stick far better than tapping a screen, so do a sheet alongside each day of the course. ' +
+    return '<h1>Printouts</h1>' +
+      '<div class="panel"><div class="deckhead"><div><b>Korean Beginner Workbook</b><br><span class="dim">A complete printable workbook that starts from nothing: the alphabet and why it looks the way it does, how sentences work, the first week of conversations, particles, verb endings and two reading texts, with an answer key at the back.</span></div>' +
+      '<span class="row"><button class="btn primary" data-act="psheet" data-k="book">Open the workbook</button><a class="btn" href="Korean-Beginner-Workbook.pdf">Download the PDF</a></span></div></div>' +
+      '<p class="dim">Handwriting practice sheets to print. Writing by hand makes the letters and words stick far better than tapping a screen, so do a sheet alongside each day of the course. ' +
       'You do not need a printer: any notebook works if you copy the words from the screen.</p>' +
       '<div class="panel"><h2 style="margin-top:0">Hangul week</h2><p class="dim">The new letters and the words to read for each of the first six days.</p><div class="days">' + days + '</div></div>' +
       '<div class="panel"><h2 style="margin-top:0">All letters by group</h2><div class="days">' + groups + '</div></div>' + weeks;
