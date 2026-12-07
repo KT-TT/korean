@@ -30,6 +30,8 @@ It is also published for phone use with GitHub Pages from the public repository 
 - `PLAN.md` is the one year plan: month themes, grammar, and the reading and speaking ladders. It marks what is built and what is still to write. Follow it when adding course months or texts, and update its status column.
 - `KR.library` holds the graded texts behind the Reading and Speaking pages: six levels, each text with `lines` as `[speaker, korean, english]`, `words`, an English `quiz`, Korean `ask` questions with model answers, and a `talk` prompt with `starters`. Progress is keyed by text `id` (`r1`, `r2`), so never reuse or renumber ids. Manga and webtoon chapters are copyrighted, so comic scenes are original.
 - `KR.why` explains the shape of each letter and `KR.guide` holds the Guide page (how the alphabet works, how Korean differs from English). Guide `rows` are `[korean shown, explanation, optional text to speak]`.
+- Appearance: `app.css` defines a light and a dark palette as CSS variables. `state.settings.theme` is `system`, `light` or `dark`, applied as `data-theme` on the html element (a small inline script in `index.html` sets it before first paint). Use the variables, never fixed colours.
+- Ad slots: `#ad-side` (sidebar, desktop only) and `#ad-foot` (below the content) in `index.html` are hidden while the html element has `data-ads="off"`. Set it to `on` and put the ad code inside the slots to use them. Opening the page with `?ads=preview` shows them as dashed placeholders. No ads inside lesson cards.
 
 ## Working rules
 

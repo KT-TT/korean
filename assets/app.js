@@ -2,7 +2,7 @@
   const KEY = 'korean.v1';
   const DAY = 86400000;
   const STEPS = [0, 1, 2, 4, 8, 16, 32, 64];
-  const VIEWS = [['home', 'Home'], ['course', 'Course'], ['reading', 'Reading'], ['speaking', 'Speaking'], ['guide', 'Guide'], ['hangul', 'Hangul'], ['builder', 'Builder'], ['cards', 'Flashcards'], ['quiz', 'Quiz'], ['words', 'Words'], ['settings', 'Settings']];
+  const VIEWS = [['home', 'Home', 'Learn'], ['course', 'Course', 'Learn'], ['reading', 'Reading', 'Learn'], ['speaking', 'Speaking', 'Learn'], ['cards', 'Flashcards', 'Practise'], ['quiz', 'Quiz', 'Practise'], ['guide', 'Guide', 'Reference'], ['hangul', 'Hangul', 'Reference'], ['builder', 'Builder', 'Reference'], ['words', 'Words', 'Reference'], ['settings', 'Settings', 'You']];
   const KINDS = {
     hangul: 'New letters and how to shape each one, then reading, listening, dictation and speaking practice. About 20 minutes.',
     lesson: 'A new conversation, then reading, listening, writing and speaking practice. About 20 to 25 minutes.',
@@ -87,7 +87,7 @@
   let guideTab = 0;
 
   function load() {
-    const base = { cards: {}, hangul: {}, days: {}, fresh: { date: '', count: 0 }, course: {}, settings: { newPerDay: 10, romMode: 'auto', rate: 0.9, tiles: true, hear: false, decks: {} } };
+    const base = { cards: {}, hangul: {}, days: {}, fresh: { date: '', count: 0 }, course: {}, settings: { theme: 'system', newPerDay: 10, romMode: 'auto', rate: 0.9, tiles: true, hear: false, decks: {} } };
     let out = base;
     try {
       const raw = JSON.parse(localStorage.getItem(KEY) || 'null');
@@ -355,9 +355,25 @@
     window.scrollTo(0, 0);
   }
 
+  function isDark() {
+    const t = state.settings.theme;
+    return t === 'dark' || (t !== 'light' && !!window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+  }
+
+  function applyTheme() {
+    const el = document.documentElement;
+    const t = state.settings.theme;
+    if (t === 'light' || t === 'dark') el.dataset.theme = t;
+    else delete el.dataset.theme;
+    const b = document.getElementById('theme');
+    if (b) b.textContent = isDark() ? 'Light mode' : 'Dark mode';
+  }
+
   function render() {
-    nav.innerHTML = VIEWS.map(function (v) {
-      return '<button data-view="' + v[0] + '" class="' + (view === v[0] ? 'on' : '') + '">' + v[1] + '</button>';
+    applyTheme();
+    nav.innerHTML = VIEWS.map(function (v, n) {
+      return (n === 0 || VIEWS[n - 1][2] !== v[2] ? '<span class="navh">' + v[2] + '</span>' : '') +
+        '<button data-view="' + v[0] + '" class="' + (view === v[0] ? 'on' : '') + '">' + v[1] + '</button>';
     }).join('') + (daily ? '<span class="timer">Today: ' + minutes() + ' min</span>' : '');
     const views = { home: homeView, course: courseView, reading: readingView, speaking: speakingView, guide: guideView, hangul: hangulView, builder: builderView, cards: cardsView, quiz: quizView, words: wordsView, settings: settingsView };
     root.innerHTML = views[view]() + (bd ? breakdownHtml() : '');
@@ -1427,6 +1443,10 @@
   function settingsView() {
     const voiceText = !('speechSynthesis' in window) ? 'Speech is not supported in this browser' : voice ? voice.name : voicesLoaded ? 'No Korean voice found' : 'Checking';
     return '<h1>Settings</h1><div class="panel">' +
+      '<div class="field"><span>Appearance<br><span class="dim">System follows the light or dark setting of your device.</span></span><select data-set="theme">' +
+      [['system', 'System'], ['light', 'Light'], ['dark', 'Dark']].map(function (m) {
+        return '<option value="' + m[0] + '"' + (state.settings.theme === m[0] ? ' selected' : '') + '>' + m[1] + '</option>';
+      }).join('') + '</select></div>' +
       '<div class="field"><span>New words per day</span><input type="number" min="0" max="50" data-set="newPerDay" value="' + state.settings.newPerDay + '"></div>' +
       '<div class="field"><span>Romanization<br><span class="dim">Automatic hides it once you pass the week 1 test. You can still reveal it on any card.</span></span><select data-set="romMode">' +
       [['auto', 'Automatic'], ['always', 'Always show'], ['never', 'Always hide']].map(function (m) {
@@ -1594,6 +1614,11 @@
         render();
         window.scrollTo(0, 0);
         break;
+      case 'theme':
+        state.settings.theme = isDark() ? 'light' : 'dark';
+        save();
+        render();
+        break;
       case 'export': exportBackup(); break;
       case 'import': document.getElementById('importFile').click(); break;
       case 'reset':
@@ -1627,6 +1652,10 @@
     if (k === 'deck') state.settings.decks[el.dataset.id] = el.checked;
     if (k === 'romMode') state.settings.romMode = el.value;
     if (k === 'hear') state.settings.hear = el.checked;
+    if (k === 'theme') {
+      state.settings.theme = el.value;
+      applyTheme();
+    }
     if (k === 'tiles') state.settings.tiles = el.checked;
     if (k === 'rate') state.settings.rate = Number(el.value);
     if (k === 'newPerDay') state.settings.newPerDay = Math.max(0, Math.min(50, Math.floor(Number(el.value) || 0)));

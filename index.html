@@ -1,17 +1,35 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-ads="off">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Korean</title>
+<script>
+(function () {
+  var root = document.documentElement;
+  try {
+    var saved = JSON.parse(localStorage.getItem('korean.v1') || '{}');
+    var theme = saved.settings && saved.settings.theme;
+    if (theme === 'light' || theme === 'dark') root.dataset.theme = theme;
+  } catch (e) {}
+  if (/[?&]ads=preview/.test(location.search)) root.dataset.ads = 'preview';
+})();
+</script>
 <link rel="stylesheet" href="assets/app.css">
 </head>
 <body>
-<header>
-  <div class="brand"><span class="brand-ko">한국어</span><span class="brand-en">Korean</span></div>
+<header class="side">
+  <div class="brand"><span class="seal">한</span><span class="brand-ko">한국어</span><span class="brand-en">Korean</span></div>
   <nav id="nav"></nav>
+  <div class="side-foot">
+    <button class="btn small" id="theme" data-act="theme">Dark mode</button>
+    <div class="ad" id="ad-side"></div>
+  </div>
 </header>
-<main id="app"></main>
+<div class="page">
+  <main id="app"></main>
+  <div class="ad" id="ad-foot"></div>
+</div>
 <script src="assets/data.js"></script>
 <script src="assets/app.js"></script>
 </body>
