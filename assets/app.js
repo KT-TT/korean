@@ -2,7 +2,7 @@
   const KEY = 'korean.v1';
   const DAY = 86400000;
   const STEPS = [0, 1, 2, 4, 8, 16, 32, 64];
-  const VIEWS = [['home', 'Home', 'Learn'], ['course', 'Course', 'Learn'], ['reading', 'Reading', 'Learn'], ['speaking', 'Speaking', 'Learn'], ['cards', 'Flashcards', 'Practise'], ['quiz', 'Quiz', 'Practise'], ['workbook', 'Workbook', 'Practise'], ['print', 'Printouts', 'Practise'], ['guide', 'Guide', 'Reference'], ['hangul', 'Hangul', 'Reference'], ['builder', 'Builder', 'Reference'], ['words', 'Words', 'Reference'], ['settings', 'Settings', 'You']];
+  const VIEWS = [['home', 'Home', 'Learn'], ['course', 'Course', 'Learn'], ['reading', 'Reading', 'Learn'], ['speaking', 'Speaking', 'Learn'], ['cards', 'Flashcards', 'Practise'], ['quiz', 'Quiz', 'Practise'], ['workbook', 'Workbook', 'Practise'], ['print', 'Printouts', 'Practise'], ['homework', 'Homework', 'Practise'], ['guide', 'Guide', 'Reference'], ['hangul', 'Hangul', 'Reference'], ['builder', 'Builder', 'Reference'], ['words', 'Words', 'Reference'], ['settings', 'Settings', 'You']];
   const KINDS = {
     basics: 'A short read on how Korean is put together, with examples to listen to, then questions to check it has sunk in. About 10 minutes.',
     hangul: 'How the letters are designed, the new letters and how to shape each one, then reading, listening, dictation and speaking practice. About 20 minutes.',
@@ -91,6 +91,7 @@
   let guideTab = 0;
   let adsLoaded = false;
   let sheet = null;
+  let hwUnit = null;
 
   function load() {
     const base = { cards: {}, hangul: {}, days: {}, fresh: { date: '', count: 0 }, course: {}, settings: { theme: 'system', newPerDay: 10, romMode: 'auto', rate: 0.9, tiles: true, hear: false, decks: {} } };
@@ -109,6 +110,7 @@
     if (!out.lib || typeof out.lib !== 'object') out.lib = {};
     out.lib.read = out.lib.read || {};
     out.lib.spoke = out.lib.spoke || {};
+    if (!out.hw || typeof out.hw !== 'object') out.hw = {};
     return out;
   }
 
@@ -425,7 +427,7 @@
       return (n === 0 || VIEWS[n - 1][2] !== v[2] ? '<span class="navh">' + v[2] + '</span>' : '') +
         '<button data-view="' + v[0] + '" class="' + (here === v[0] ? 'on' : '') + '">' + v[1] + '</button>';
     }).join('') + (daily ? '<span class="timer">Today: ' + minutes() + ' min</span>' : '');
-    const views = { home: homeView, course: courseView, reading: readingView, speaking: speakingView, guide: guideView, workbook: workbookView, print: printView, hangul: hangulView, builder: builderView, cards: cardsView, quiz: quizView, words: wordsView, settings: settingsView };
+    const views = { home: homeView, course: courseView, reading: readingView, speaking: speakingView, guide: guideView, workbook: workbookView, print: printView, homework: homeworkView, hangul: hangulView, builder: builderView, cards: cardsView, quiz: quizView, words: wordsView, settings: settingsView };
     root.innerHTML = views[view]() + (bd ? breakdownHtml() : '');
     const inp = document.getElementById('winput');
     if (inp) {
@@ -539,36 +541,43 @@
     return '<div class="pitem"><div class="phead"><b>' + it.ko + '</b>' + esc(it.rom) + '</div>' + prow([it.ko], 3) + (it.say !== it.ko ? prow([it.say], 3) : '') + '</div>';
   }
 
-  function bookHtml() {
-    const key = [];
-    const abc = ['a', 'b', 'c', 'd'];
-    let unit = 0;
-    let exn = 0;
+  function bookUnits() {
+    const abc = 'abcdefgh'.split('');
+    const units = [];
+    let u;
     function rot(list, n) {
       const k = n % list.length;
       return list.slice(k).concat(list.slice(0, k));
     }
-    function start(title, lead) {
-      unit++;
-      exn = 0;
-      return '<section class="unit"><h2>Unit ' + unit + ': ' + esc(title) + '</h2>' + (lead ? '<p>' + esc(lead) + '</p>' : '');
+    function start(title, lead, body) {
+      u = { title: title, lead: lead || '', body: body || '', ex: [] };
+      units.push(u);
     }
-    function ex(title, body, answers) {
-      exn++;
-      if (answers) key.push({ u: unit, e: exn, a: answers });
-      return '<div class="ex"><h3>Exercise ' + exn + ': ' + esc(title) + '</h3>' + body + '</div>';
+    function ex(title, body, items, key, note) {
+      u.ex.push({ title: title, body: body, items: items || null, key: key || (items ? items.map(function (i) { return i.show; }) : null), note: note || '' });
     }
     function list(items, f) {
       return '<ol>' + items.map(function (it, n) { return '<li>' + f(it, n) + '</li>'; }).join('') + '</ol>';
     }
-    function circle(qs, show) {
-      const ans = [];
-      const body = list(qs, function (q, n) {
-        const o = rot(q[1], n + 1);
-        ans.push(abc[o.indexOf(q[1][q[2]])] + ') ' + q[1][q[2]]);
-        return (show ? show(q, n) : esc(q[0])) + '<div class="choices">' + o.map(function (x, i) { return '<span>' + abc[i] + ') ' + esc(x) + '</span>'; }).join('') + '</div>';
+    function gap(text) {
+      return esc(text) + ' <span class="gap"></span>';
+    }
+    function circle(title, qs) {
+      const items = qs.map(function (q, n) {
+        const o = rot(q.opts, n + 1);
+        const k = o.indexOf(q.a);
+        return { type: 'choice', label: q.html || esc(q.q), opts: o, a: abc[k], show: abc[k] + ') ' + q.a + (q.tail ? '. ' + q.tail : ''), why: q.why || '' };
       });
-      return [body, ans];
+      ex(title, list(items, function (it) {
+        return it.label + '<div class="choices">' + it.opts.map(function (x, i) { return '<span>' + abc[i] + ') ' + esc(x) + '</span>'; }).join('') + '</div>';
+      }), items);
+    }
+    function concept(parts) {
+      const qs = [];
+      parts.forEach(function (p) {
+        (p.q || []).forEach(function (q) { qs.push({ q: q[0], opts: q[1], a: q[1][q[2]], why: 'Read the section "' + p.h + '" again.' }); });
+      });
+      if (qs.length) circle('Circle the right answer', qs);
     }
     function read(parts) {
       return parts.map(function (p) {
@@ -576,128 +585,285 @@
           (p.rows ? '<ul class="eg">' + p.rows.map(function (r) { return '<li><b>' + esc(r[0]) + '</b> ' + esc(r[1]) + '</li>'; }).join('') + '</ul>' : '');
       }).join('');
     }
-    function qsOf(parts) {
-      return parts.reduce(function (a, p) { return a.concat(p.q || []); }, []);
-    }
-    function blank(text) {
-      return esc(text) + ' <span class="gap"></span>';
-    }
     function apart(ch) {
       const c = ch.charCodeAt(0) - 0xAC00;
       return [CHO[Math.floor(c / 588)], JUNG[Math.floor(c / 28) % 21], JONG[c % 28]].filter(Boolean).join(' + ');
     }
-    let out = '<section class="cover"><h1>Korean Beginner Workbook</h1><p class="sub">From the alphabet to your first sentences</p>' +
-      '<p>This workbook starts from nothing. The first units teach you to read and write Hangul, the Korean alphabet, and explain why each letter looks the way it does. The middle units show how a Korean sentence is put together. The last units put that to work in real conversations, grammar practice and two short reading texts.</p>' +
-      '<h3>How to use it</h3><ul><li>Do one unit a day with a pen or pencil. Most take 20 to 30 minutes.</li><li>Say everything aloud as you write it. If you can, use the app at the same time to hear each word.</li>' +
-      '<li>In the tracing boxes, write over the grey copies first, then fill the empty boxes. Strokes go from top to bottom and from left to right.</li>' +
-      '<li>Check your answers in the answer key at the back only after you finish a unit.</li><li>Come back to a unit a few days later and redo the exercises on plain paper.</li></ul></section>';
+    function romKeys(rom) {
+      const all = rom.toLowerCase().split('/').map(function (x) { return x.replace(/[^a-z]/g, ''); }).filter(Boolean);
+      return all.concat([rom.toLowerCase().replace(/[^a-z]/g, '')]);
+    }
+    function lines(n) {
+      let out = '';
+      while (n-- > 0) out += '<div class="pline"></div>';
+      return out;
+    }
 
-    KR.primer.forEach(function (pr, i) {
+    KR.primer.forEach(function (pr) {
       const letters = pr.review ? [] : letterItems(pr.letters);
       const words = pr.words.map(function (x) { return { ko: x[0], rom: x[1], en: x[2] }; });
       const parts = (pr.guide || []).map(function (n) { return KR.guide[0].parts[n]; });
-      out += start(pr.title, pr.note) + read(parts);
-      if (parts.length) {
-        const c = circle(qsOf(parts));
-        out += ex('Circle the right answer', c[0], c[1]);
-      }
+      start(pr.title, pr.note, read(parts));
+      concept(parts);
       if (letters.length) {
-        out += ex('Trace and write the letters', '<p>Say the sound each time you write it. The second row of each letter shows it inside a block.</p>' + letters.map(letterBlock).join(''));
-        out += ex('Write the sound of each letter in English letters', '<div class="cols">' + rot(letters, 3).map(function (it) { return '<span>' + blank(it.ko) + '</span>'; }).join('') + '</div>',
-          rot(letters, 3).map(function (it) { return it.ko + ' = ' + it.rom; }));
+        ex('Trace and write the letters', '<p>Say the sound each time you write it. The second row of each letter shows it inside a block.</p>' + letters.map(letterBlock).join(''));
+        const mixed = rot(letters, 3);
+        ex('Write the sound of each letter in English letters', '<div class="cols">' + mixed.map(function (it) { return '<span>' + gap(it.ko) + '</span>'; }).join('') + '</div>',
+          mixed.map(function (it) { return { type: 'rom', label: '<b>' + it.ko + '</b>', a: it.rom, accept: romKeys(it.rom), show: it.ko + ' = ' + it.rom, why: it.tip || '' }; }));
       }
       const syl = [];
       words.forEach(function (w) {
         w.ko.split('').forEach(function (ch) { if (/[가-힣]/.test(ch) && syl.indexOf(ch) < 0) syl.push(ch); });
       });
-      out += ex('Break each block into its letters', '<p>For example, 한 = ㅎ + ㅏ + ㄴ.</p><div class="cols two">' + syl.slice(0, 10).map(function (ch) { return '<span>' + blank(ch + ' =') + '</span>'; }).join('') + '</div>',
-        syl.slice(0, 10).map(function (ch) { return ch + ' = ' + apart(ch); }));
-      out += ex('Write how each word sounds in English letters', '<div class="cols two">' + words.slice(0, 10).map(function (w) { return '<span>' + blank(w.ko) + '</span>'; }).join('') + '</div>',
-        words.slice(0, 10).map(function (w) { return w.ko + ' = ' + w.rom; }));
+      ex('Break each block into its letters', '<p>For example, 한 = ㅎ + ㅏ + ㄴ.</p><div class="cols two">' + syl.slice(0, 10).map(function (ch) { return '<span>' + gap(ch + ' =') + '</span>'; }).join('') + '</div>',
+        null, syl.slice(0, 10).map(function (ch) { return ch + ' = ' + apart(ch); }));
+      ex('Write how each word sounds in English letters', '<div class="cols two">' + words.slice(0, 10).map(function (w) { return '<span>' + gap(w.ko) + '</span>'; }).join('') + '</div>',
+        words.slice(0, 10).map(function (w) { return { type: 'rom', label: '<b>' + esc(w.ko) + '</b>', a: w.rom, accept: romKeys(w.rom), show: w.ko + ' = ' + w.rom, why: 'It means "' + w.en + '". Sound it out one block at a time.' }; }));
       if (pr.review) {
         const set = words.slice(0, 8);
         const right = rot(set, 3);
-        out += ex('Match each word to its meaning', '<p>Write the letter of the meaning next to each word.</p><div class="pair"><ol>' + set.map(function (w) { return '<li>' + blank(w.ko) + '</li>'; }).join('') + '</ol><ol type="a">' +
+        const opts = right.map(function (w) { return w.en; });
+        ex('Match each word to its meaning', '<p>Write the letter of the meaning next to each word.</p><div class="pair"><ol>' + set.map(function (w) { return '<li>' + gap(w.ko) + '</li>'; }).join('') + '</ol><ol type="a">' +
           right.map(function (w) { return '<li>' + esc(w.en) + '</li>'; }).join('') + '</ol></div>',
-          set.map(function (w) { return w.ko + ' = ' + 'abcdefgh'[right.indexOf(w)] + ') ' + w.en; }));
+          set.map(function (w) { return { type: 'choice', label: '<b>' + esc(w.ko) + '</b>', opts: opts, a: abc[right.indexOf(w)], show: w.ko + ' = ' + abc[right.indexOf(w)] + ') ' + w.en, why: 'It is read ' + w.rom + '.' }; }));
       }
-      out += ex('Read, copy and say', words.slice(0, 8).map(copyBlock).join('')) + '</section>';
+      ex('Read, copy and say', words.slice(0, 8).map(copyBlock).join(''));
     });
 
     KR.basics.forEach(function (b) {
       const parts = b.parts.map(function (n) { return KR.guide[1].parts[n]; });
-      const c = circle(qsOf(parts));
-      out += start(b.title, b.goal + ' You do not need to memorise the example words yet.') + read(parts) + ex('Circle the right answer', c[0], c[1]) + '</section>';
+      start(b.title, b.goal + ' You do not need to memorise the example words yet.', read(parts));
+      concept(parts);
     });
 
     KR.course[0].lessons.forEach(function (l) {
-      const lines = lineItems(l);
-      const multi = lines.filter(function (it) { return it.ko.split(' ').length > 1; }).slice(0, 5);
+      const ls = lineItems(l);
+      const multi = ls.filter(function (it) { return it.ko.split(' ').length > 1; }).slice(0, 5);
       const words = l.words.map(function (x) { return { ko: x[0], rom: x[1], en: x[2] }; });
-      out += start(l.title, l.goal + ' ' + l.note) +
+      start(l.title, l.goal + ' ' + l.note,
         '<h3>Conversation</h3><table class="conv">' + l.lines.map(function (x) {
           return '<tr><td>' + (x[0] === 'B' ? 'You' : 'A') + '</td><td><b>' + esc(x[1]) + '</b><br><span>' + esc(x[2]) + '</span></td><td>' + esc(x[3]) + '</td></tr>';
         }).join('') + '</table>' +
-        '<h3>Words and phrases</h3><ul class="eg">' + words.map(function (w) { return '<li><b>' + esc(w.ko) + '</b> ' + esc(w.rom) + ' · ' + esc(w.en) + '</li>'; }).join('') + '</ul>' +
-        ex('Copy each line and say it aloud', list(lines, function (it) { return '<b>' + esc(it.ko) + '</b><div class="pline"></div>'; }));
+        '<h3>Words and phrases</h3><ul class="eg">' + words.map(function (w) { return '<li><b>' + esc(w.ko) + '</b> ' + esc(w.rom) + ' · ' + esc(w.en) + '</li>'; }).join('') + '</ul>');
+      ex('Copy each line and say it aloud', list(ls, function (it) { return '<b>' + esc(it.ko) + '</b><div class="pline"></div>'; }));
       const gaps = multi.map(function (it, n) {
         const w = it.ko.split(' ');
         const k = n % w.length;
         const a = w[k].replace(/[.,!?]/g, '');
-        return { a: a, shown: w.map(function (x, m) { return m === k ? x.replace(a, '______') : x; }).join(' '), en: it.en };
+        const shown = w.map(function (x, m) { return m === k ? x.replace(a, '______') : x; }).join(' ');
+        return { type: 'ko', label: '<b>' + esc(shown) + '</b><br>' + esc(it.en), a: a, show: a, why: 'The full sentence is ' + it.ko };
       });
-      out += ex('Fill in the missing word', '<p>Choose from: ' + rot(gaps, 2).map(function (g) { return '<b>' + esc(g.a) + '</b>'; }).join(', ') + '</p>' +
-        list(gaps, function (g) { return '<b>' + esc(g.shown) + '</b><br>' + esc(g.en); }), gaps.map(function (g) { return g.a; }));
-      out += ex('Put the words in order', list(multi, function (it) {
-        return esc(rot(it.ko.replace(/[.,!?]/g, '').split(' '), 1).join(' / ')) + '<br>' + esc(it.en) + '<div class="pline"></div>';
-      }), multi.map(function (it) { return it.ko; }));
-      out += ex('Write these in Korean', list(lines.slice(0, 4).concat(words.slice(0, 3)), function (it) { return esc(it.en) + '<div class="pline"></div>'; }),
-        lines.slice(0, 4).concat(words.slice(0, 3)).map(function (it) { return it.ko; })) + '</section>';
+      const bank = '<p>Choose from: ' + rot(gaps, 2).map(function (g) { return '<b>' + esc(g.a) + '</b>'; }).join(', ') + '</p>';
+      ex('Fill in the missing word', bank + list(gaps, function (g) { return g.label; }), gaps, null, bank);
+      const order = multi.map(function (it) {
+        return { type: 'ko', label: esc(rot(it.ko.replace(/[.,!?]/g, '').split(' '), 1).join(' / ')) + '<br>' + esc(it.en), a: it.ko, show: it.ko, why: 'Remember that the verb comes last.' };
+      });
+      ex('Put the words in order', list(order, function (o) { return o.label + '<div class="pline"></div>'; }), order);
+      const tr = ls.slice(0, 4).concat(words.slice(0, 3)).map(function (it) {
+        return { type: 'ko', label: esc(it.en), a: it.ko, show: it.ko, why: 'It is read ' + it.rom };
+      });
+      ex('Write these in Korean', list(tr, function (o) { return o.label + '<div class="pline"></div>'; }), tr);
     });
 
     const ps = KR.particles.filter(function (p, n) { return n % 2 === 0; });
-    const pc = circle(ps.map(function (p) { return [p[0], [p[0].match(/\{(.+?)\}/)[1]].concat(p[2]), 0]; }), function (q, n) {
-      return '<b>' + esc(ps[n][0].replace(/\{.+?\}/, '___')) + '</b><br>' + esc(ps[n][1]);
-    });
-    out += start('Particles', 'Particles are the small tags after a noun that show its job in the sentence. Many come in pairs: one form after a consonant and one after a vowel.') +
+    start('Particles', 'Particles are the small tags after a noun that show its job in the sentence. Many come in pairs: one form after a consonant and one after a vowel.',
       '<ul class="eg"><li><b>은 / 는</b> the topic, what the sentence is about</li><li><b>이 / 가</b> the subject, who or what does or is something</li><li><b>을 / 를</b> the object, the thing the action is done to</li>' +
-      '<li><b>에</b> a destination, a location with 있어요, or a time</li><li><b>에서</b> the place where an action happens, or a starting point</li><li><b>하고</b> with a person</li><li><b>도</b> too</li></ul>' +
-      ex('Circle the missing particle', pc[0], pc[1].map(function (a, n) { return a + '. ' + ps[n][3]; })) + '</section>';
+      '<li><b>에</b> a destination, a location with 있어요, or a time</li><li><b>에서</b> the place where an action happens, or a starting point</li><li><b>하고</b> with a person</li><li><b>도</b> too</li></ul>');
+    circle('Circle the missing particle', ps.map(function (p) {
+      const a = p[0].match(/\{(.+?)\}/)[1];
+      return { html: '<b>' + esc(p[0].replace(/\{.+?\}/, '___')) + '</b><br>' + esc(p[1]), opts: [a].concat(p[2]), a: a, why: p[3], tail: p[3] };
+    }));
 
     const vs = KR.verbs.slice(0, 13);
     const rules = KR.verbRules;
-    out += start('Verb endings', 'A dictionary form ends in 다. Take off 다 to get the stem, then add an ending. This unit uses the polite 요 style.') +
+    const names = ['present', 'past', 'future'];
+    const vitems = [];
+    vs.forEach(function (v) {
+      names.forEach(function (name, t) {
+        vitems.push({ type: 'ko', label: '<b>' + v[0] + '</b> ' + esc(v[1]) + ' · ' + name, a: v[2 + t], show: v[0] + ' ' + name + ': ' + v[2 + t], why: t === 0 ? rules[v[5]] : t === 1 ? rules.past : rules.future });
+      });
+    });
+    start('Verb endings', 'A dictionary form ends in 다. Take off 다 to get the stem, then add an ending. This unit uses the polite 요 style.',
       '<ul class="eg">' + ['bright', 'dark', 'merge', 'ha', 'past', 'future'].map(function (k) { return '<li>' + esc(rules[k]) + '</li>'; }).join('') + '</ul>' +
-      '<p>Examples: 먹다 becomes 먹어요, 먹었어요, 먹을 거예요. 가다 becomes 가요, 갔어요, 갈 거예요.</p>' +
-      ex('Complete the table', '<table class="vtable"><tr><th>Dictionary form</th><th>Meaning</th><th>Present</th><th>Past</th><th>Future</th></tr>' +
-        vs.map(function (v) { return '<tr><td><b>' + v[0] + '</b></td><td>' + esc(v[1]) + '</td><td></td><td></td><td></td></tr>'; }).join('') + '</table>',
-        vs.map(function (v) { return v[0] + ': ' + v[2] + ', ' + v[3] + ', ' + v[4]; })) + '</section>';
+      '<p>Examples: 먹다 becomes 먹어요, 먹었어요, 먹을 거예요. 가다 becomes 가요, 갔어요, 갈 거예요.</p>');
+    ex('Complete the table', '<table class="vtable"><tr><th>Dictionary form</th><th>Meaning</th><th>Present</th><th>Past</th><th>Future</th></tr>' +
+      vs.map(function (v) { return '<tr><td><b>' + v[0] + '</b></td><td>' + esc(v[1]) + '</td><td></td><td></td><td></td></tr>'; }).join('') + '</table>',
+      vitems, vs.map(function (v) { return v[0] + ': ' + v[2] + ', ' + v[3] + ', ' + v[4]; }));
 
-    const ms = KR.mistakes.slice(0, 10);
-    out += start('Spot the mistake', 'Each sentence has one wrong word. Underline it, then write the whole sentence correctly.') +
-      ex('Correct each sentence', list(ms, function (m) { return '<b>' + esc(m[0]) + '</b><br>' + esc(m[2]) + '<div class="pline"></div>'; }),
-        ms.map(function (m) { return m[1] + ' ' + m[3]; })) + '</section>';
+    const ms = KR.mistakes.slice(0, 10).map(function (m) {
+      return { type: 'ko', label: '<b>' + esc(m[0]) + '</b><br>' + esc(m[2]), a: m[1], show: m[1] + ' ' + m[3], why: m[3] };
+    });
+    start('Spot the mistake', 'Each sentence has one wrong word. Underline it, then write the whole sentence correctly.');
+    ex('Correct each sentence', list(ms, function (m) { return m.label + '<div class="pline"></div>'; }), ms);
 
     KR.library[0].texts.forEach(function (x) {
-      const c = circle(x.quiz);
-      out += start('Reading: ' + x.title, x.note) +
+      start('Reading: ' + x.title, x.note,
         '<h3 class="kotitle">' + esc(x.ko) + '</h3><div class="text">' + x.lines.map(function (ln) { return '<p>' + esc(ln[1]) + '</p>'; }).join('') + '</div>' +
-        '<h3>Words</h3><ul class="eg">' + x.words.map(function (w) { return '<li><b>' + esc(w[0]) + '</b> ' + esc(w[1]) + ' · ' + esc(w[2]) + '</li>'; }).join('') + '</ul>' +
-        ex('Copy the text out by hand', '<div class="pline"></div><div class="pline"></div><div class="pline"></div><div class="pline"></div><div class="pline"></div><div class="pline"></div><div class="pline"></div><div class="pline"></div>') +
-        ex('Circle the right answer', c[0], c[1]) +
-        ex('Answer in Korean with a full sentence', list(x.ask, function (q) { return '<b>' + esc(q[0]) + '</b><div class="pline"></div>'; }), x.ask.map(function (q) { return q[1]; })) +
-        ex('Translate each sentence into English', list(x.lines, function (ln) { return '<b>' + esc(ln[1]) + '</b><div class="pline"></div>'; }), x.lines.map(function (ln) { return ln[2]; })) +
-        ex('Now write about yourself', '<p>' + esc(x.talk) + '</p><div class="pline"></div><div class="pline"></div><div class="pline"></div><div class="pline"></div><div class="pline"></div>') + '</section>';
+        '<h3>Words</h3><ul class="eg">' + x.words.map(function (w) { return '<li><b>' + esc(w[0]) + '</b> ' + esc(w[1]) + ' · ' + esc(w[2]) + '</li>'; }).join('') + '</ul>');
+      ex('Copy the text out by hand', lines(8));
+      circle('Circle the right answer', x.quiz.map(function (q) { return { q: q[0], opts: q[1], a: q[1][q[2]], why: 'Look for the answer in the text again.' }; }));
+      const ask = x.ask.map(function (q) { return { type: 'ko', loose: true, label: '<b>' + esc(q[0]) + '</b><br>' + esc(q[2]), a: q[1], show: q[1], why: '' }; });
+      ex('Answer in Korean with a full sentence', list(ask, function (q) { return q.label + '<div class="pline"></div>'; }), ask);
+      ex('Translate each sentence into English', list(x.lines, function (ln) { return '<b>' + esc(ln[1]) + '</b><div class="pline"></div>'; }), null, x.lines.map(function (ln) { return ln[2]; }));
+      ex('Now write about yourself', '<p>' + esc(x.talk) + '</p>' + lines(5));
     });
+    return units;
+  }
 
-    out += '<section class="unit"><h2>Answer key</h2>' + key.map(function (k) {
-      return '<p class="keyrow"><b>Unit ' + k.u + ', exercise ' + k.e + '</b><br>' + k.a.map(function (a, n) { return (n + 1) + '. ' + esc(a); }).join(' &nbsp; ') + '</p>';
+  function bookWeek(n) {
+    return n < 6 ? 1 : n < 13 ? 2 : 3;
+  }
+
+  function unitHtml(un, n) {
+    return '<section class="unit"><h2>Unit ' + (n + 1) + ': ' + esc(un.title) + '</h2>' + (un.lead ? '<p>' + esc(un.lead) + '</p>' : '') + un.body +
+      un.ex.map(function (e, k) { return '<div class="ex"><h3>Exercise ' + (k + 1) + ': ' + esc(e.title) + '</h3>' + e.body + '</div>'; }).join('') + '</section>';
+  }
+
+  function bookHtml(only) {
+    const units = bookUnits();
+    if (only !== null) {
+      return '<div class="paper book single">' + unitHtml(units[only], only) +
+        '<p class="pnote">When you have finished, open Homework in the app, type in your answers for Unit ' + (only + 1) + ' and have them marked.</p></div>';
+    }
+    let out = '<section class="cover"><h1>Korean Beginner Workbook</h1><p class="sub">From the alphabet to your first sentences</p>' +
+      '<p>This workbook starts from nothing. The first units teach you to read and write Hangul, the Korean alphabet, and explain why each letter looks the way it does. The middle units show how a Korean sentence is put together. The last units put that to work in real conversations, grammar practice and two short reading texts.</p>' +
+      '<h3>How to use it</h3><ul><li>Do one unit a day with a pen or pencil. Most take 20 to 30 minutes.</li><li>Say everything aloud as you write it. If you can, use the app at the same time to hear each word.</li>' +
+      '<li>In the tracing boxes, write over the grey copies first, then fill the empty boxes. Strokes go from top to bottom and from left to right.</li>' +
+      '<li>At the end of each week, open Homework in the app and type in your answers. The app marks them and explains anything that is wrong. Week 1 is units 1 to 6, week 2 is units 7 to 13 and week 3 is units 14 to 18.</li>' +
+      '<li>There is also an answer key at the back. Use it only after you finish a unit.</li><li>Come back to a unit a few days later and redo the exercises on plain paper.</li></ul></section>';
+    out += units.map(unitHtml).join('');
+    out += '<section class="unit"><h2>Answer key</h2>' + units.map(function (un, n) {
+      return un.ex.map(function (e, k) {
+        return e.key ? '<p class="keyrow"><b>Unit ' + (n + 1) + ', exercise ' + (k + 1) + '</b><br>' + e.key.map(function (a, m) { return (m + 1) + '. ' + esc(a); }).join(' &nbsp; ') + '</p>' : '';
+      }).join('');
     }).join('') + '</section>';
     return '<div class="paper book">' + out + '</div>';
   }
 
+  function hwState(n) {
+    if (!state.hw['u' + (n + 1)]) state.hw['u' + (n + 1)] = { ans: {}, marked: null };
+    return state.hw['u' + (n + 1)];
+  }
+
+  function hwGrade(it, val) {
+    const v = (val || '').trim();
+    if (!v) return false;
+    if (it.type === 'choice') return v === it.a;
+    if (it.type === 'rom') return it.accept.indexOf(v.toLowerCase().replace(/[^a-z]/g, '')) >= 0;
+    if (it.loose) return norm(v).indexOf(norm(it.a)) >= 0 ? true : null;
+    return norm(v) === norm(it.a);
+  }
+
+  function hwHint(it, val) {
+    const v = (val || '').trim();
+    if (!v) return 'No answer was entered.';
+    if (it.type !== 'ko' || it.loose) return '';
+    const a = norm(it.a);
+    const b = norm(v);
+    if (a.length === b.length) {
+      return 'Compare block by block. The ones that differ are marked: ' + a.split('').map(function (ch, n) { return ch === b[n] ? ch : '<mark>' + ch + '</mark>'; }).join('');
+    }
+    if (a.indexOf(b) >= 0) return 'Part of the answer is missing.';
+    if (b.indexOf(a) >= 0) return 'You wrote more than was needed.';
+    return '';
+  }
+
+  function hwMark() {
+    const h = hwState(hwUnit);
+    Array.prototype.forEach.call(document.querySelectorAll('[data-hw]'), function (el) { h.ans[el.dataset.hw] = el.value; });
+    let right = 0;
+    let total = 0;
+    bookUnits()[hwUnit].ex.forEach(function (e, k) {
+      (e.items || []).forEach(function (it, m) {
+        const g = hwGrade(it, h.ans['e' + k + 'i' + m]);
+        if (g === null) return;
+        total++;
+        if (g) right++;
+      });
+    });
+    h.marked = { right: right, total: total, date: today() };
+    state.days[today()] = (state.days[today()] || 0) + 1;
+    save();
+    render();
+    window.scrollTo(0, 0);
+  }
+
+  function hwItem(it, id, val, marked) {
+    const pick = it.type === 'choice' ? it.opts['abcdefgh'.indexOf(val)] : undefined;
+    const said = pick ? val + ') ' + pick : val;
+    if (!marked) {
+      const input = it.type === 'choice'
+        ? '<select data-hw="' + id + '"><option value="">Choose</option>' + it.opts.map(function (o, n) {
+          const l = 'abcdefgh'[n];
+          return '<option value="' + l + '"' + (val === l ? ' selected' : '') + '>' + l + ') ' + esc(o) + '</option>';
+        }).join('') + '</select>'
+        : '<input type="text" class="hwin" data-hw="' + id + '" value="' + esc(val || '') + '"' + (it.type === 'ko' ? ' lang="ko"' : '') + ' autocomplete="off" spellcheck="false">';
+      return '<li class="hwi"><div>' + it.label + '</div>' + input + '</li>';
+    }
+    const g = hwGrade(it, val);
+    const hint = hwHint(it, val);
+    let fb;
+    if (g === true) {
+      fb = '<div class="verdict good">Correct' + (val ? ': ' + esc(said) : '') + '</div>';
+    } else if (g === null) {
+      fb = '<div class="verdict">You wrote: ' + esc(val) + '</div><div>A model answer is <b>' + esc(it.show) + '</b>. Different wording can still be right, so compare them yourself.</div>';
+    } else {
+      fb = '<div class="verdict bad">Not quite' + (val ? ': you wrote ' + esc(said) : '') + '</div><div>The answer is <b>' + esc(it.show) + '</b></div>' +
+        (hint ? '<div class="dim">' + hint + '</div>' : '') + (it.why ? '<div class="dim">' + esc(it.why) + '</div>' : '');
+    }
+    return '<li class="hwi"><div>' + it.label + '</div>' + fb + '</li>';
+  }
+
+  function homeworkView() {
+    const units = bookUnits();
+    if (hwUnit === null) {
+      let out = '';
+      [1, 2, 3].forEach(function (w) {
+        let right = 0;
+        let total = 0;
+        const rows = units.map(function (un, n) {
+          if (bookWeek(n) !== w) return '';
+          const h = state.hw['u' + (n + 1)];
+          const m = h && h.marked;
+          if (m) {
+            right += m.right;
+            total += m.total;
+          }
+          return '<button class="dayrow' + (m ? ' done' : '') + '" data-act="hwopen" data-n="' + n + '"><span class="n">Unit ' + (n + 1) + '</span><span class="t">' + esc(un.title) + '</span>' +
+            '<span class="s">' + (m ? m.right + ' / ' + m.total : h && Object.keys(h.ans).length ? 'In progress' : 'Not handed in') + '</span></button>';
+        }).join('');
+        out += '<div class="panel"><div class="deckhead"><h2 style="margin:0">Week ' + w + '</h2><span class="dim">' + (total ? 'Marked so far: ' + right + ' / ' + total + ' (' + Math.round(100 * right / total) + '%)' : 'Nothing marked yet') + '</span></div><div class="days" style="margin-top:12px">' + rows + '</div></div>';
+      });
+      return '<h1>Homework</h1><p class="dim">Print a unit of the Beginner Workbook, do it on paper during the week, then hand it in here. Type in what you wrote and the app marks it, and anything that is wrong comes back with the right answer and an explanation. ' +
+        'Tracing, copying and free writing are not typed in. Your answers are saved as you go, so you can enter a unit in more than one sitting.</p>' +
+        '<div class="row"><button class="btn" data-view="print">Go to the printouts</button></div>' + out;
+    }
+    const un = units[hwUnit];
+    const h = hwState(hwUnit);
+    const m = h.marked;
+    const body = un.ex.map(function (e, k) {
+      let inner;
+      if (e.items) {
+        inner = (m ? '' : e.note) + '<ol class="hw">' + e.items.map(function (it, n) { return hwItem(it, 'e' + k + 'i' + n, h.ans['e' + k + 'i' + n], !!m); }).join('') + '</ol>';
+      } else if (m && e.key) {
+        inner = '<p class="dim">This one is not typed in. Check your paper against these answers.</p><ol class="hw">' + e.key.map(function (a) { return '<li>' + esc(a) + '</li>'; }).join('') + '</ol>';
+      } else {
+        inner = '<p class="dim">' + (e.key ? 'Done on paper. The answers appear here when you mark the unit.' : 'Done on paper. There is nothing to type in for this exercise.') + '</p>';
+      }
+      return '<div class="panel"><h2 style="margin-top:0">Exercise ' + (k + 1) + ': ' + esc(e.title) + '</h2>' + inner + '</div>';
+    }).join('');
+    const top = m
+      ? '<div class="card" style="min-height:0"><div class="ko">' + m.right + ' / ' + m.total + '</div><div class="en">' + (m.total ? Math.round(100 * m.right / m.total) : 0) + '%</div>' +
+        '<div class="dim">' + (m.right === m.total ? 'Everything correct. Well done.' : 'Read the feedback under each answer marked "Not quite", then try those again on paper.') + '</div></div>'
+      : '<p class="dim">Type in the answers from your paper. For Korean answers use a Korean keyboard. Leave a box empty if you did not answer it.</p>';
+    const buttons = '<div class="row">' + (m
+      ? '<button class="btn primary" data-act="hwback">Back to homework</button><button class="btn" data-act="hwedit">Change my answers</button>'
+      : '<button class="btn primary" data-act="hwmark">Mark my homework</button><button class="btn" data-act="psheet" data-k="book:' + hwUnit + '">Print this unit</button><button class="btn" data-act="hwback">Back</button>') + '</div>';
+    return '<h1>Unit ' + (hwUnit + 1) + ': ' + esc(un.title) + '</h1>' + top + body + buttons;
+  }
+
   function sheetHtml(key) {
-    if (key === 'book') return bookHtml();
+    if (key.indexOf('book') === 0) return bookHtml(key === 'book' ? null : Number(key.split(':')[1]));
     const d = sheetData(key);
     const letters = d.letters.map(function (it) {
       return '<div class="pitem"><div class="phead"><b>' + it.ko + '</b>' + esc(it.rom) + '</div>' + prow([it.ko], 3) + (it.say !== it.ko ? prow([it.say], 3) : '') + '</div>';
@@ -730,7 +896,9 @@
     }).join('');
     return '<h1>Printouts</h1>' +
       '<div class="panel"><div class="deckhead"><div><b>Korean Beginner Workbook</b><br><span class="dim">A complete printable workbook that starts from nothing: the alphabet and why it looks the way it does, how sentences work, the first week of conversations, particles, verb endings and two reading texts, with an answer key at the back.</span></div>' +
-      '<span class="row"><button class="btn primary" data-act="psheet" data-k="book">Open the workbook</button><a class="btn" href="Korean-Beginner-Workbook.pdf">Download the PDF</a></span></div></div>' +
+      '<span class="row"><button class="btn" data-act="psheet" data-k="book">Whole workbook</button><a class="btn" href="Korean-Beginner-Workbook.pdf">Download the PDF</a></span></div>' +
+      '<p class="dim">Print one unit at a time, do it on paper, then hand it in on the Homework page to have it marked.</p><div class="days">' +
+      bookUnits().map(function (un, n) { return '<button class="dayrow" data-act="psheet" data-k="book:' + n + '"><span class="n wide">Week ' + bookWeek(n) + ' · Unit ' + (n + 1) + '</span><span class="t">' + esc(un.title) + '</span><span class="s">Print</span></button>'; }).join('') + '</div></div>' +
       '<p class="dim">Handwriting practice sheets to print. Writing by hand makes the letters and words stick far better than tapping a screen, so do a sheet alongside each day of the course. ' +
       'You do not need a printer: any notebook works if you copy the words from the screen.</p>' +
       '<div class="panel"><h2 style="margin-top:0">Hangul week</h2><p class="dim">The new letters and the words to read for each of the first six days.</p><div class="days">' + days + '</div></div>' +
@@ -2268,6 +2436,22 @@
         go('print');
         break;
       case 'print': window.print(); break;
+      case 'hwopen':
+        hwUnit = Number(d.n);
+        render();
+        window.scrollTo(0, 0);
+        break;
+      case 'hwback':
+        hwUnit = null;
+        render();
+        window.scrollTo(0, 0);
+        break;
+      case 'hwmark': hwMark(); break;
+      case 'hwedit':
+        hwState(hwUnit).marked = null;
+        save();
+        render();
+        break;
       case 'export': exportBackup(); break;
       case 'import': document.getElementById('importFile').click(); break;
       case 'reset':
@@ -2293,6 +2477,11 @@
     const el = e.target;
     if (el.id === 'importFile') {
       if (el.files[0]) importBackup(el.files[0]);
+      return;
+    }
+    if (el.dataset.hw && hwUnit !== null) {
+      hwState(hwUnit).ans[el.dataset.hw] = el.value;
+      save();
       return;
     }
     const k = el.dataset.set;

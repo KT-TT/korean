@@ -412,6 +412,14 @@ a { color: var(--accent); }
 .book .kotitle { font-size: 22px; }
 .book .keyrow { font-size: 13px; break-inside: avoid; }
 .book .pline { height: 34px; }
+.book.single .unit { break-before: auto; margin-top: 0; }
+ol.hw { padding-left: 22px; margin: 8px 0 0; }
+.hwi { margin: 0 0 16px; }
+.hwi b { font-size: 18px; font-weight: 600; }
+.hwi select, .hwin { margin-top: 6px; max-width: 100%; }
+.hwin { width: 420px; background: var(--panel2); color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; font: inherit; font-size: 17px; }
+.hwin:focus { outline: 0; border-color: var(--accent); }
+mark { background: var(--bad-soft); color: var(--bad); border-radius: 3px; padding: 0 2px; }
 @media (hover: none) {
   kbd { display: none; }
 }
