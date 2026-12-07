@@ -2,9 +2,10 @@
   const KEY = 'korean.v1';
   const DAY = 86400000;
   const STEPS = [0, 1, 2, 4, 8, 16, 32, 64];
-  const VIEWS = [['home', 'Home', 'Learn'], ['course', 'Course', 'Learn'], ['reading', 'Reading', 'Learn'], ['speaking', 'Speaking', 'Learn'], ['cards', 'Flashcards', 'Practise'], ['quiz', 'Quiz', 'Practise'], ['workbook', 'Workbook', 'Practise'], ['guide', 'Guide', 'Reference'], ['hangul', 'Hangul', 'Reference'], ['builder', 'Builder', 'Reference'], ['words', 'Words', 'Reference'], ['settings', 'Settings', 'You']];
+  const VIEWS = [['home', 'Home', 'Learn'], ['course', 'Course', 'Learn'], ['reading', 'Reading', 'Learn'], ['speaking', 'Speaking', 'Learn'], ['cards', 'Flashcards', 'Practise'], ['quiz', 'Quiz', 'Practise'], ['workbook', 'Workbook', 'Practise'], ['print', 'Printouts', 'Practise'], ['guide', 'Guide', 'Reference'], ['hangul', 'Hangul', 'Reference'], ['builder', 'Builder', 'Reference'], ['words', 'Words', 'Reference'], ['settings', 'Settings', 'You']];
   const KINDS = {
-    hangul: 'New letters and how to shape each one, then reading, listening, dictation and speaking practice. About 20 minutes.',
+    basics: 'A short read on how Korean is put together, with examples to listen to, then questions to check it has sunk in. About 10 minutes.',
+    hangul: 'How the letters are designed, the new letters and how to shape each one, then reading, listening, dictation and speaking practice. About 20 minutes.',
     lesson: 'A new conversation, then reading, listening, writing and speaking practice. About 20 to 25 minutes.',
     recap: 'A look back at the week, then extra practice on the phrases you missed most.',
     test: 'Twenty questions on this week: reading, listening, writing and speaking. The pass mark is 80 percent.',
@@ -28,6 +29,9 @@
   const DAYS = [];
   KR.primer.forEach(function (pr, i) {
     DAYS.push({ id: 'h' + (i + 1), type: 'hangul', week: -1, lesson: i, title: pr.title });
+  });
+  KR.basics.forEach(function (b, i) {
+    DAYS.push({ id: 'b' + (i + 1), type: 'basics', week: -1, lesson: i, title: b.title });
   });
   KR.course.forEach(function (w, wi) {
     const wn = wi + 1;
@@ -86,6 +90,7 @@
   let lib = null;
   let guideTab = 0;
   let adsLoaded = false;
+  let sheet = null;
 
   function load() {
     const base = { cards: {}, hangul: {}, days: {}, fresh: { date: '', count: 0 }, course: {}, settings: { theme: 'system', newPerDay: 10, romMode: 'auto', rate: 0.9, tiles: true, hear: false, decks: {} } };
@@ -420,7 +425,7 @@
       return (n === 0 || VIEWS[n - 1][2] !== v[2] ? '<span class="navh">' + v[2] + '</span>' : '') +
         '<button data-view="' + v[0] + '" class="' + (here === v[0] ? 'on' : '') + '">' + v[1] + '</button>';
     }).join('') + (daily ? '<span class="timer">Today: ' + minutes() + ' min</span>' : '');
-    const views = { home: homeView, course: courseView, reading: readingView, speaking: speakingView, guide: guideView, workbook: workbookView, hangul: hangulView, builder: builderView, cards: cardsView, quiz: quizView, words: wordsView, settings: settingsView };
+    const views = { home: homeView, course: courseView, reading: readingView, speaking: speakingView, guide: guideView, workbook: workbookView, print: printView, hangul: hangulView, builder: builderView, cards: cardsView, quiz: quizView, words: wordsView, settings: settingsView };
     root.innerHTML = views[view]() + (bd ? breakdownHtml() : '');
     const inp = document.getElementById('winput');
     if (inp) {
@@ -494,18 +499,106 @@
     return KR.why[ch] ? '<div><b>Shape:</b> ' + esc(KR.why[ch]) + '</div>' : '';
   }
 
+  function pbox(ch, cls) {
+    return '<span class="pbox' + (cls ? ' ' + cls : '') + '">' + esc(ch) + '</span>';
+  }
+
+  function prow(chars, traces) {
+    let out = '';
+    let used = 0;
+    chars.forEach(function (c) { out += pbox(c); used++; });
+    for (let t = 0; t < traces && used + chars.length <= 10; t++) {
+      chars.forEach(function (c) { out += pbox(c, 'trace'); used++; });
+    }
+    while (used++ < 10) out += pbox('');
+    return '<div class="prow">' + out + '</div>';
+  }
+
+  function sheetData(key) {
+    const k = key.split(':');
+    if (k[0] === 'g') {
+      const g = KR.hangul[Number(k[1])];
+      return { title: g.name, letters: g.items.map(function (it) { return { ko: it[0], rom: it[1], say: it[2] }; }), items: [] };
+    }
+    if (k[0] === 'd') {
+      const pr = KR.primer[Number(k[1])];
+      return { title: pr.title, letters: pr.review ? [] : letterItems(pr.letters), items: pr.words.map(function (x) { return { ko: x[0], rom: x[1], en: x[2] }; }) };
+    }
+    const l = KR.course[Number(k[1])].lessons[Number(k[2])];
+    return { title: l.title, letters: [], items: lessonItems(l) };
+  }
+
+  function sheetHtml(key) {
+    const d = sheetData(key);
+    const letters = d.letters.map(function (it) {
+      return '<div class="pitem"><div class="phead"><b>' + it.ko + '</b>' + esc(it.rom) + '</div>' + prow([it.ko], 3) + (it.say !== it.ko ? prow([it.say], 3) : '') + '</div>';
+    }).join('');
+    const items = d.items.map(function (it) {
+      const plain = it.ko.replace(/[.,!?]/g, '');
+      const head = '<div class="phead"><b>' + esc(it.ko) + '</b>' + esc(it.rom) + ' · ' + esc(it.en) + '</div>';
+      if (plain.indexOf(' ') >= 0 || plain.length > 5) return '<div class="pitem">' + head + '<div class="pline"></div><div class="pline"></div></div>';
+      return '<div class="pitem">' + head + prow(plain.split(''), 1) + prow([], 0) + '</div>';
+    }).join('');
+    return '<div class="paper"><h1>' + esc(d.title) + '</h1>' +
+      '<p class="pnote">Say each one aloud as you write it. Trace the grey copies first, then fill the empty boxes. Strokes go from top to bottom and from left to right, and each block should fill its box.</p>' +
+      letters + items + '</div>';
+  }
+
+  function paperTip(key, text) {
+    return '<div class="panel noprint"><div class="deckhead"><div><b>Pen and paper</b><br><span class="dim">' + esc(text) + '</span></div>' +
+      '<button class="btn" data-act="psheet" data-k="' + key + '">Open the practice sheet</button></div></div>';
+  }
+
+  function printView() {
+    if (sheet) {
+      return '<div class="row noprint"><button class="btn primary" data-act="print">Print this sheet</button><button class="btn" data-act="psheet" data-k="">All printouts</button></div>' +
+        '<p class="dim noprint">In the print window choose A4 or Letter. Turning off "Headers and footers" gives a cleaner page. No printer? Copy the sheet onto any lined or squared paper.</p>' +
+        sheetHtml(sheet);
+    }
+    function link(key, label, title) {
+      return '<button class="dayrow" data-act="psheet" data-k="' + key + '"><span class="n wide">' + esc(label) + '</span><span class="t">' + esc(title) + '</span><span class="s">Open</span></button>';
+    }
+    const days = KR.primer.map(function (pr, i) { return link('d:' + i, 'Day ' + (i + 1), pr.title); }).join('');
+    const groups = KR.hangul.map(function (g, i) { return link('g:' + i, 'Letters', g.name); }).join('');
+    const weeks = KR.course.map(function (w, wi) {
+      return '<div class="panel"><h2 style="margin-top:0">Week ' + (wi + 1) + ': ' + esc(w.title) + '</h2><div class="days">' +
+        w.lessons.map(function (l, li) { return link('l:' + wi + ':' + li, 'Lesson ' + (li + 1), l.title); }).join('') + '</div></div>';
+    }).join('');
+    return '<h1>Printouts</h1><p class="dim">Handwriting practice sheets to print. Writing by hand makes the letters and words stick far better than tapping a screen, so do a sheet alongside each day of the course. ' +
+      'You do not need a printer: any notebook works if you copy the words from the screen.</p>' +
+      '<div class="panel"><h2 style="margin-top:0">Hangul week</h2><p class="dim">The new letters and the words to read for each of the first six days.</p><div class="days">' + days + '</div></div>' +
+      '<div class="panel"><h2 style="margin-top:0">All letters by group</h2><div class="days">' + groups + '</div></div>' + weeks;
+  }
+
+  function guidePart(part) {
+    return '<div class="panel"><h2 style="margin-top:0">' + esc(part.h) + '</h2>' +
+      part.p.map(function (t) { return '<p>' + esc(t) + '</p>'; }).join('') +
+      (part.rows ? part.rows.map(function (r) {
+        return '<div class="line" data-act="say" data-say="' + esc(r[2] || r[0]) + '"><div><div class="ko">' + esc(r[0]) + '</div><div class="dim">' + esc(r[1]) + '</div></div></div>';
+      }).join('') : '') + '</div>';
+  }
+
+  function conceptSteps(parts) {
+    const steps = [];
+    parts.forEach(function (part) {
+      (part.q || []).forEach(function (q) {
+        steps.push(customStep({ item: { ko: '', rom: '', en: q[0] }, a: q[1][q[2]], opts: q[1], top: part.h, big: '', sub: q[0], free: true, again: true, label: 'Check your understanding' }));
+      });
+    });
+    return steps;
+  }
+
+  function basicsHtml(b) {
+    return '<div class="panel"><h2 style="margin-top:0">' + esc(b.goal) + '</h2><p class="dim">Read each section and click the Korean examples to hear them. You do not need to memorise the words yet. The aim is to know what to expect.</p></div>' +
+      '<div class="guide">' + b.parts.map(function (n) { return guidePart(KR.guide[1].parts[n]); }).join('') + '</div>';
+  }
+
   function guideView() {
     const g = KR.guide[guideTab];
     const tabs = KR.guide.map(function (x, n) {
       return '<button class="btn' + (n === guideTab ? ' on' : '') + '" data-act="gtab" data-n="' + n + '">' + esc(x.title) + '</button>';
     }).join('');
-    const parts = g.parts.map(function (part) {
-      return '<div class="panel"><h2 style="margin-top:0">' + esc(part.h) + '</h2>' +
-        part.p.map(function (t) { return '<p>' + esc(t) + '</p>'; }).join('') +
-        (part.rows ? part.rows.map(function (r) {
-          return '<div class="line" data-act="say" data-say="' + esc(r[2] || r[0]) + '"><div><div class="ko">' + esc(r[0]) + '</div><div class="dim">' + esc(r[1]) + '</div></div></div>';
-        }).join('') : '') + '</div>';
-    }).join('');
+    const parts = g.parts.map(guidePart).join('');
     return '<h1>Guide</h1><p class="dim">Why the letters look the way they do, and how Korean is put together compared with English. Click any Korean example to hear it.</p>' +
       '<div class="row">' + tabs + '</div><div class="guide">' + parts + '</div>' +
       '<div class="row"><button class="btn" data-view="hangul">Go to the letters</button></div>';
@@ -729,6 +822,7 @@
   }
 
   function dayPool(day) {
+    if (day.type === 'basics') return [];
     if (day.type === 'hangul') return KR.primer[day.lesson].words.map(function (x) { return { ko: x[0], rom: x[1], en: x[2] }; });
     if (day.type === 'lesson') return lessonItems(KR.course[day.week].lessons[day.lesson]);
     if (day.type === 'recap' || day.type === 'test') return weekItems(day.week);
@@ -1066,6 +1160,8 @@
     const clear = letters.filter(function (it) { return 'ㅇㅐㅔㅒㅖㅙㅚㅞ'.indexOf(it.ko) < 0; });
     const words = dayPool(day);
     steps.push({ type: 'intro', primer: pr, letters: pr.review ? [] : letters, words: words });
+    const ideas = conceptSteps(pr.review ? KR.guide[0].parts : (pr.guide || []).map(function (n) { return KR.guide[0].parts[n]; }));
+    (pr.review ? shuffle(ideas).slice(0, 6) : ideas).forEach(function (x) { steps.push(x); });
     shuffle(letters.slice()).forEach(function (it) { steps.push(mcStep('ko-en', it, all)); });
     shuffle(clear.slice()).forEach(function (it) { steps.push(mcStep('hear-ko', it, clear)); });
     shuffle(words.slice()).slice(0, 10).forEach(function (it) { steps.push(mcStep('ko-rom', it, words)); });
@@ -1080,8 +1176,10 @@
         '<div class="rom">' + esc(it.rom) + '</div><div>' + esc(it.tip) + '</div>' + shapeHtml(it.ko) + '<div class="dim"><b>Mouth:</b> ' + esc(KR.mouth[it.ko] || '') + '</div></div></div>';
     }).join('');
     return '<div class="panel"><h2 style="margin-top:0">' + esc(s.primer.goal) + '</h2><p>' + esc(s.primer.note) + '</p></div>' +
+      '<div class="guide">' + (s.primer.guide || []).map(function (n) { return guidePart(KR.guide[0].parts[n]); }).join('') + '</div>' +
       (rows ? '<div class="panel"><h2 style="margin-top:0">New letters</h2><p class="dim">Click a letter to hear it. Say it aloud each time.</p>' + rows + '</div>' : '') +
-      '<div class="panel"><h2 style="margin-top:0">Words to read</h2><p class="dim">Click a word to hear it.</p>' + itemTable(s.words) + '</div>';
+      '<div class="panel"><h2 style="margin-top:0">Words to read</h2><p class="dim">Click a word to hear it.</p>' + itemTable(s.words) + '</div>' +
+      paperTip('d:' + course.day.lesson, 'Writing by hand makes the shapes stick far better than tapping. Write each new letter and word five times on paper, saying it aloud as you go. Any paper works, or print the practice sheet.');
   }
 
   function soundDrill() {
@@ -1157,7 +1255,11 @@
     const pool = dayPool(day);
     const steps = [];
     const test = day.type === 'test' || day.type === 'mtest';
-    if (day.type === 'hangul') {
+    if (day.type === 'basics') {
+      const b = KR.basics[day.lesson];
+      steps.push({ type: 'intro', basics: b });
+      conceptSteps(b.parts.map(function (n) { return KR.guide[1].parts[n]; })).forEach(function (x) { steps.push(x); });
+    } else if (day.type === 'hangul') {
       hangulSteps(day, steps);
     } else if (day.type === 'lesson') {
       const l = KR.course[day.week].lessons[day.lesson];
@@ -1229,8 +1331,11 @@
     const miss = state.course.miss;
     course.result = ok;
     if (s.free) {
-      course.total++;
-      if (ok) course.right++;
+      if (!s.retry) {
+        course.total++;
+        if (ok) course.right++;
+      }
+      if (!ok && !s.retry && s.again) course.steps.push(Object.assign({}, s, { retry: true }));
       state.days[today()] = (state.days[today()] || 0) + 1;
       save();
       return;
@@ -1383,7 +1488,7 @@
 
   function stepLabel(s) {
     if (s.label) return s.label;
-    if (s.type === 'intro') return s.primer ? 'New letters' : 'Conversation';
+    if (s.type === 'intro') return s.basics ? 'How Korean works' : s.primer ? 'New letters' : 'Conversation';
     if (s.type === 'recap') return 'Recap';
     if (s.type === 'match') return 'Matching';
     if (s.type === 'write') return s.dictate ? 'Dictation' : s.order ? 'Word order' : 'Writing';
@@ -1396,7 +1501,8 @@
     return '<div class="panel"><h2 style="margin-top:0">' + esc(l.goal) + '</h2><p class="dim">' + esc(l.note) + '</p></div>' +
       '<div class="panel"><div class="deckhead"><h2 style="margin:0">Conversation</h2><button class="btn small" data-act="cplay">Play conversation</button></div>' +
       '<p class="dim">Click a line to hear it. You will play the second speaker later.</p>' + l.lines.map(lineHtml).join('') + '</div>' +
-      '<div class="panel"><h2 style="margin-top:0">Words and phrases</h2>' + itemTable(words) + '</div>';
+      '<div class="panel"><h2 style="margin-top:0">Words and phrases</h2>' + itemTable(words) + '</div>' +
+      paperTip('l:' + course.day.week + ':' + course.day.lesson, 'Copy the conversation out by hand once, then cover it and write the lines you remember. Any notebook works, or print the practice sheet.');
   }
 
   function recapHtml(day) {
@@ -1517,6 +1623,8 @@
       (daily ? '<div class="dim">Today\'s session: ' + minutes() + ' minutes.</div>' : '') +
       '<div class="row center"><button class="btn primary" data-act="cback">' + (wb ? 'Back to the workbook' : 'Back to course') + '</button>' +
       (wb ? '<button class="btn" data-act="wbook" data-k="' + course.wb + '">Another sheet</button>' : '<button class="btn" data-act="cday" data-n="' + course.n + '">Do it again</button>') + '</div></div>' +
+      (course.day.type === 'hangul' ? paperTip('d:' + course.day.lesson, 'Finish by writing today\'s letters and words by hand, saying each one aloud.') : '') +
+      (course.day.type === 'lesson' ? paperTip('l:' + course.day.week + ':' + course.day.lesson, 'Finish by writing today\'s phrases by hand, saying each one aloud.') : '') +
       (missed.length ? '<div class="panel"><h2 style="margin-top:0">Missed this time</h2>' + itemTable(missed) + '</div>' : '');
   }
 
@@ -1535,6 +1643,8 @@
     DAYS.forEach(function (d, i) {
       if (d.type === 'hangul' && d.lesson === 0) {
         list += '<div class="panel"><h2 style="margin-top:0">First week: reading Hangul</h2><div class="days">';
+      } else if (d.type === 'basics' && d.lesson === 0) {
+        list += '</div></div><div class="panel"><h2 style="margin-top:0">Before you speak: how Korean works</h2><div class="days">';
       } else if (d.type === 'lesson' && d.lesson === 0) {
         list += (i ? '</div></div>' : '') + '<div class="panel"><h2 style="margin-top:0">Week ' + (d.week + 1) + ': ' + esc(KR.course[d.week].title) + '</h2><div class="days">';
       } else if (d.type === 'mrecap') {
@@ -1548,7 +1658,7 @@
     });
     list += '</div></div>';
     return '<h1>Conversation course</h1>' +
-      '<p class="dim">' + DAYS.length + ' days: a first week learning to read Hangul, then two months of basic conversation. Each conversation week has five lessons, a recap day and a test day, and each month ends with a recap and a test. ' +
+      '<p class="dim">' + DAYS.length + ' days: a first week learning to read Hangul and why the letters look the way they do, two short days on how Korean sentences work, then two months of basic conversation. Each conversation week has five lessons, a recap day and a test day, and each month ends with a recap and a test. ' +
       'A day takes about 20 to 25 minutes. Add your flashcard reviews and you have your 30 minutes.</p>' +
       '<div class="bar"><i style="width:' + (100 * done / DAYS.length) + '%"></i></div><p class="dim">' + done + ' of ' + DAYS.length + ' days done</p>' +
       '<div class="panel">' + next + '</div>' + list;
@@ -1565,7 +1675,7 @@
     let body;
     let buttons;
     if (s.type === 'intro') {
-      body = s.primer ? primerHtml(s) : introHtml(s.lesson);
+      body = s.basics ? basicsHtml(s.basics) : s.primer ? primerHtml(s) : introHtml(s.lesson);
       buttons = '<button class="btn primary" data-act="cnext">Start practice <kbd>Enter</kbd></button>';
     } else if (s.type === 'recap') {
       body = recapHtml(course.day);
@@ -1985,6 +2095,12 @@
       case 'ml': matchPick('l', Number(d.n)); break;
       case 'mr': matchPick('r', Number(d.n)); break;
       case 'consent': setConsent(d.v); break;
+      case 'psheet':
+        if (course && course.finished) course = null;
+        sheet = d.k || null;
+        go('print');
+        break;
+      case 'print': window.print(); break;
       case 'export': exportBackup(); break;
       case 'import': document.getElementById('importFile').click(); break;
       case 'reset':

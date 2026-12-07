@@ -24,13 +24,15 @@ Each week has seven days and about 30 minutes a day.
 
 Every fourth week ends with a monthly recap and a monthly test.
 
+Write by hand alongside every lesson. The Printouts page has a handwriting sheet for each Hangul day and each lesson, and the Workbook page has written drills.
+
 ## The year, month by month
 
 Status shows what exists in the app today.
 
 | Month | Course theme | Main grammar | Reading | Speaking | Status |
 | --- | --- | --- | --- | --- | --- |
-| 0 (week 1) | Reading Hangul | Letters, syllable blocks, final consonants | Single words | Sound drills | Built |
+| 0 (week 1) | Reading Hangul, with how the alphabet is designed taught day by day, then two short days on how Korean sentences work | Letters, syllable blocks, final consonants, word order, particles, politeness | Single words | Sound drills | Built |
 | 1 | Meeting people, food and shopping, getting around, talking about yourself | 이에요/예요, 은/는, 이/가, 을/를, numbers, 주세요 | Level 1: first sentences | Shadowing, introducing yourself | Built |
 | 2 | Routines, out and about, describing, spending time together | Present and past 아요/어요, 고 싶어요, 을 거예요, 아서/어서 | Level 1 | Answering simple questions about yourself | Built |
 | 3 | Past events and stories: yesterday, last weekend, childhood | Past tense in full, 고, 지만, 을 때, time words | Level 2: children's stories | Retelling a short story | Reading and speaking built, course lessons to write |
