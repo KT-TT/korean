@@ -806,7 +806,25 @@
     return { type: 'match', item: set[0], left: set, right: shuffle(set.slice()), got: {}, errs: 0, bad: null };
   }
 
-  function startWorkbook(w) {
+  function romOf(ko) {
+    return ko.split(' ').map(function (w) {
+      return soundOut(w).map(function (x) { return x.rom; }).join('');
+    }).filter(Boolean).join(' ');
+  }
+
+  function drillItem(ko, en) {
+    return { ko: ko, rom: romOf(ko), en: en };
+  }
+
+  function customStep(o) {
+    return Object.assign({ type: 'mc', mode: 'custom' }, o, { opts: shuffle(uniqText(o.opts)) });
+  }
+
+  function uniqText(list) {
+    return list.filter(function (x, n) { return list.indexOf(x) === n; });
+  }
+
+  function weekSheet(w) {
     const pool = weekItems(w);
     const seen = {};
     const short = shuffle(pool.filter(function (it) {
@@ -824,10 +842,137 @@
     long.slice(6, 10).forEach(function (it) { steps.push(Object.assign(writeStep(it), { order: true })); });
     long.slice(10, 13).forEach(function (it) { steps.push(writeStep(it)); });
     long.slice(13, 16).forEach(function (it) { steps.push(writeStep(it, true)); });
-    course = { n: -1, wb: w, day: { id: 'wb' + (w + 1), type: 'workbook', title: KR.course[w].title }, steps: steps, i: 0, right: 0, total: 0, missed: [], test: false, finished: false };
+    return steps;
+  }
+
+  function verbSheet() {
+    const names = ['present', 'past', 'future'];
+    const rules = KR.verbRules;
+    return shuffle(KR.verbs.slice()).slice(0, 12).map(function (v, n) {
+      const t = Math.floor(Math.random() * 3);
+      const a = v[2 + t];
+      const it = drillItem(a, v[1] + ' (' + names[t] + ')');
+      const why = [t === 1 ? rules.past : '', t === 2 ? rules.future : '', t < 2 || ['d', 'b', 'l'].indexOf(v[5]) >= 0 ? rules[v[5]] : ''].filter(Boolean).join(' ');
+      const o = { item: it, top: (n < 6 ? 'Choose' : 'Write') + ' the polite ' + names[t] + ' form', big: v[0], sub: v[1], why: why, label: 'Verb endings' };
+      if (n >= 6) return Object.assign(writeStep(it), o);
+      const other = KR.verbs[(KR.verbs.indexOf(v) + 1 + Math.floor(Math.random() * (KR.verbs.length - 1))) % KR.verbs.length];
+      return customStep(Object.assign(o, { a: a, opts: [a, v[2 + (t + 1) % 3], v[2 + (t + 2) % 3], other[2 + t]] }));
+    });
+  }
+
+  function particleSheet() {
+    return shuffle(KR.particles.slice()).slice(0, 10).map(function (p) {
+      const a = p[0].match(/\{(.+?)\}/)[1];
+      return customStep({
+        item: drillItem(p[0].replace(/[{}]/g, ''), p[1]),
+        a: a,
+        opts: [a].concat(p[2]),
+        top: 'Choose the missing particle',
+        big: p[0].replace(/\{.+?\}/, '___'),
+        full: p[0].replace(/[{}]/g, ''),
+        sub: p[1],
+        why: p[3],
+        label: 'Particles'
+      });
+    });
+  }
+
+  function mistakeSheet() {
+    return shuffle(KR.mistakes.slice()).slice(0, 8).map(function (m) {
+      const words = m[0].split(' ');
+      const good = m[1].split(' ');
+      let bad = 0;
+      words.forEach(function (w, n) { if (w !== good[n]) bad = n; });
+      return { type: 'spot', item: drillItem(m[1], m[2]), words: words, bad: bad, why: m[3], label: 'Spot the mistake' };
+    });
+  }
+
+  function listenSheet(x) {
+    const steps = [{ type: 'hear', text: x, label: 'Listening' }];
+    x.quiz.forEach(function (q) {
+      steps.push(customStep({ item: { ko: '', rom: '', en: q[0] }, a: q[1][q[2]], opts: q[1], top: 'From what you heard', big: '', sub: q[0], free: true, label: 'Listening' }));
+    });
+    x.ask.forEach(function (q) {
+      steps.push(Object.assign(writeStep(drillItem(q[1], q[2])), { type: 'short', q: q[0], free: true, label: 'Short answer' }));
+    });
+    return steps;
+  }
+
+  function libTexts() {
+    return KR.library.reduce(function (a, lv) { return a.concat(lv.texts); }, []);
+  }
+
+  function startWorkbook(key) {
+    const k = key.split(':');
+    let steps;
+    let title;
+    let id;
+    if (k[0] === 'w') {
+      steps = weekSheet(Number(k[1]));
+      title = KR.course[Number(k[1])].title;
+      id = 'wb' + (Number(k[1]) + 1);
+    } else if (k[0] === 'l') {
+      const x = libTexts().filter(function (t) { return t.id === k[1]; })[0];
+      steps = listenSheet(x);
+      title = x.title;
+      id = 'ls-' + x.id;
+    } else {
+      steps = k[1] === 'verbs' ? verbSheet() : k[1] === 'particles' ? particleSheet() : mistakeSheet();
+      title = { verbs: 'Verb endings', particles: 'Particles', mistakes: 'Spot the mistake' }[k[1]];
+      id = 'g-' + k[1];
+    }
+    course = { n: -1, wb: key, day: { id: id, type: 'workbook', title: title }, steps: steps, i: 0, right: 0, total: 0, missed: [], test: false, finished: false };
     view = 'course';
     enter();
     window.scrollTo(0, 0);
+  }
+
+  function spotPick(n) {
+    const s = course.steps[course.i];
+    if (s.type !== 'spot' || course.result !== null) return;
+    course.pick = n;
+    mark(n === s.bad);
+    render();
+    speak(s.item.ko);
+  }
+
+  function spotHtml(s, done) {
+    let body = '<div class="dim">One word is wrong. Pick it.</div><div class="en">' + esc(s.item.en) + '</div>' +
+      '<div class="pick center spot">' + s.words.map(function (w, n) {
+        const cls = done && n === s.bad ? 'hit' : done && n === course.pick ? 'miss' : '';
+        return '<button class="' + cls + '" data-act="spot" data-n="' + n + '"' + (done ? ' disabled' : '') + '>' + esc(w) + '</button>';
+      }).join('') + '</div>';
+    if (done) {
+      body += '<div class="verdict ' + (course.result ? 'good' : 'bad') + '">' + (course.result ? 'Correct' : 'Not quite') + '</div>' +
+        '<div class="dim">It should be</div><div class="ko long">' + esc(s.item.ko) + '</div>' + romHtml(s.item) + '<div class="dim">' + esc(s.why) + '</div>' +
+        '<div class="row center"><button class="btn small" data-act="say" data-say="' + esc(s.item.ko) + '">Listen</button>' + breakBtn(s.item.ko) + '</div>';
+    }
+    return '<div class="card">' + body + '</div>';
+  }
+
+  function hearStepHtml(s) {
+    return '<div class="card"><div class="dim">Listen without reading. Play it as often as you need, then answer from memory.</div>' +
+      '<div class="ko long">' + esc(s.text.ko) + '</div><div class="en">' + esc(s.text.title) + '</div>' +
+      '<div class="row center"><button class="btn primary" data-act="hplay" data-r="">Play</button><button class="btn" data-act="hplay" data-r="0.6">Play slowly</button></div></div>';
+  }
+
+  function shortHtml(s, done) {
+    let body = '<div class="dim">Answer in Korean with a full sentence</div><div class="ko long">' + esc(s.q) + '</div><div class="en">' + esc(s.item.en) + '</div>' +
+      '<div class="row center"><button class="btn small" data-act="say" data-say="' + esc(s.q) + '">Play the question</button></div>';
+    if (done || course.pending) {
+      body += (done ? '<div class="verdict ' + (course.result ? 'good' : 'bad') + '">' + (course.result ? 'Correct' : 'Not quite') + '</div>'
+        : '<div class="dim">Compare your answer with this one. Different wording can still be right, so you decide.</div>') +
+        '<div class="dim">You wrote: ' + esc(course.input || 'nothing') + '</div><div class="ko long">' + esc(s.item.ko) + '</div>' +
+        '<div class="row center"><button class="btn small" data-act="say" data-say="' + esc(s.item.ko) + '">Listen</button>' + breakBtn(s.item.ko) + '</div>';
+    } else {
+      body += '<input type="text" id="winput" class="text" lang="ko" autocomplete="off" spellcheck="false" value="' + esc(course.input) + '">';
+      if (state.settings.tiles) {
+        body += '<div class="pick center">' + s.tiles.map(function (t, n) {
+          return '<button data-act="tile" data-n="' + n + '"' + (t.used ? ' disabled' : '') + '>' + esc(t.t) + '</button>';
+        }).join('') + '</div>';
+      }
+    }
+    return '<div class="card">' + body + '</div>';
   }
 
   function matchPick(side, n) {
@@ -874,17 +1019,30 @@
       '<div class="match"><div>' + col(s.left, 'l') + '</div><div>' + col(s.right, 'r') + '</div></div>';
   }
 
+  function sheetRow(key, id, label, title, open, lock) {
+    const r = state.course.done[id];
+    return '<button class="dayrow' + (r ? ' done' : '') + '" data-act="wbook" data-k="' + key + '"' + (open ? '' : ' disabled') + '>' +
+      '<span class="n wide">' + esc(label) + '</span><span class="t">' + title + '</span>' +
+      '<span class="s">' + (r ? r.score + ' / ' + r.total : open ? 'Start' : lock) + '</span></button>';
+  }
+
   function workbookView() {
-    const rows = KR.course.map(function (w, i) {
+    const weeks = KR.course.map(function (w, i) {
       const open = w.lessons.every(function (l, k) { return state.course.done['w' + (i + 1) + 'd' + (k + 1)]; });
-      const r = state.course.done['wb' + (i + 1)];
-      return '<button class="dayrow' + (r ? ' done' : '') + '" data-act="wbook" data-w="' + i + '"' + (open ? '' : ' disabled') + '>' +
-        '<span class="n">Week ' + (i + 1) + '</span><span class="t">' + esc(w.title) + '</span>' +
-        '<span class="s">' + (r ? r.score + ' / ' + r.total : open ? 'Start' : 'Finish the lessons first') + '</span></button>';
+      return sheetRow('w:' + i, 'wb' + (i + 1), 'Week ' + (i + 1), esc(w.title), open, 'Finish the lessons first');
     }).join('');
-    return '<h1>Workbook</h1><p class="dim">A written worksheet for each week of the course: matching, fill in the blank, putting words in order, translating and dictation. ' +
-      'It uses the sentences from that week, so it opens once you have finished the week\'s five lessons. Each worksheet is different every time you open it.</p>' +
-      '<div class="panel"><div class="days">' + rows + '</div></div>';
+    const drills = [['verbs', 'Verb endings', 'Turn a dictionary form into the polite present, past or future'], ['particles', 'Particles', 'Choose 은/는, 이/가, 을/를, 에 or 에서'], ['mistakes', 'Spot the mistake', 'Find the one wrong word in a sentence']].map(function (g) {
+      return sheetRow('g:' + g[0], 'g-' + g[0], g[1], esc(g[2]), true, '');
+    }).join('');
+    const listens = KR.library.map(function (lv) {
+      return lv.texts.map(function (x) {
+        return sheetRow('l:' + x.id, 'ls-' + x.id, lv.title.split(':')[0], '<span class="ko">' + esc(x.ko) + '</span> <span class="dim">' + esc(x.title) + '</span>', true, '');
+      }).join('');
+    }).join('');
+    return '<h1>Workbook</h1><p class="dim">Written practice of the kind you find in a workbook. Every sheet is different each time you open it, and the score shown is your best.</p>' +
+      '<div class="panel"><h2 style="margin-top:0">Grammar drills</h2><p class="dim">Short drills on the patterns everything else is built from. Each answer comes with the rule behind it.</p><div class="days">' + drills + '</div></div>' +
+      '<div class="panel"><h2 style="margin-top:0">Weekly worksheets</h2><p class="dim">Matching, fill in the blank, word order, translation and dictation, using the sentences from that week. A sheet opens once you have finished the week\'s five lessons.</p><div class="days">' + weeks + '</div></div>' +
+      '<div class="panel"><h2 style="margin-top:0">Listening and short answers</h2><p class="dim">Hear a text from the Reading page without seeing it, answer questions about it, then answer three questions in written Korean. Easier if you have read the text first.</p><div class="days">' + listens + '</div></div>';
   }
 
   function sayStep(it, lines, k) {
@@ -1040,14 +1198,23 @@
     const s = course.steps[course.i];
     course.pick = null;
     course.sel = null;
+    course.pending = false;
     course.input = '';
     course.result = null;
     course.shown = false;
     romPeek = false;
     heard = null;
     clearRec();
-    if (s.type === 'write') s.tiles.forEach(function (t) { t.used = false; });
+    if (s.tiles) s.tiles.forEach(function (t) { t.used = false; });
     render();
+    if (s.type === 'hear') {
+      s.text.lines.forEach(function (x, i) { speak(x[1], i > 0); });
+      return;
+    }
+    if (s.type === 'short') {
+      speak(s.q);
+      return;
+    }
     if ((s.type === 'mc' && (s.mode === 'listen' || s.mode === 'hear-ko')) || (s.type === 'write' && s.dictate) || (s.type === 'speak' && !s.hidden)) {
       speak(sayOf(s.item));
     } else if (s.type === 'speak' && s.lines) {
@@ -1061,6 +1228,13 @@
     const s = course.steps[course.i];
     const miss = state.course.miss;
     course.result = ok;
+    if (s.free) {
+      course.total++;
+      if (ok) course.right++;
+      state.days[today()] = (state.days[today()] || 0) + 1;
+      save();
+      return;
+    }
     if (s.item.key) state.hangul[s.item.key] = Math.max(0, (state.hangul[s.item.key] || 0) + (ok ? 1 : -1));
     if (!s.retry) {
       course.total++;
@@ -1103,7 +1277,7 @@
     course.pick = o;
     mark(o === s.a);
     render();
-    speak(sayOf(s.item));
+    if (sayOf(s.item)) speak(sayOf(s.item));
   }
 
   function checkWrite() {
@@ -1111,6 +1285,13 @@
     if (course.result !== null) return;
     const inp = document.getElementById('winput');
     if (inp) course.input = inp.value;
+    if (s.type === 'short') {
+      if (norm(course.input).indexOf(norm(s.item.ko)) >= 0) mark(true);
+      else course.pending = true;
+      render();
+      if (course.result) speak(s.item.ko);
+      return;
+    }
     mark(norm(course.input) === norm(s.item.ko));
     render();
     speak(sayOf(s.item));
@@ -1201,6 +1382,7 @@
   }
 
   function stepLabel(s) {
+    if (s.label) return s.label;
     if (s.type === 'intro') return s.primer ? 'New letters' : 'Conversation';
     if (s.type === 'recap') return 'Recap';
     if (s.type === 'match') return 'Matching';
@@ -1261,6 +1443,9 @@
     let prompt;
     if ((s.mode === 'listen' || s.mode === 'hear-ko') && !done) {
       prompt = '<div class="prompt">' + (s.mode === 'listen' ? 'Listen and choose the meaning' : 'Listen and choose what you heard') + '</div><div class="row center"><button class="btn primary" data-act="say" data-say="' + esc(sayOf(s.item)) + '">Play again</button></div>';
+    } else if (s.mode === 'custom') {
+      prompt = '<div class="dim">' + esc(s.top) + '</div>' + (s.big ? '<div class="ko long">' + esc(done && s.full ? s.full : s.big) + '</div>' : '') +
+        '<div class="' + (s.big ? 'en' : 'prompt') + '">' + esc(s.sub) + '</div>';
     } else if (s.mode === 'blank') {
       prompt = '<div class="dim">Choose the missing word</div><div class="ko long">' + esc(done ? s.item.ko : s.shown) + '</div><div class="en">' + esc(s.item.en) + '</div>';
     } else if (s.mode === 'en-ko') {
@@ -1268,7 +1453,8 @@
     } else {
       prompt = '<div class="' + koClass(s.item.ko) + '">' + esc(s.item.ko) + '</div>';
     }
-    if (done) prompt += noteHtml(s.item);
+    if (done && !s.free) prompt += noteHtml(s.item);
+    if (done && s.why) prompt += '<div class="dim">' + esc(s.why) + '</div>';
     const opts = s.opts.map(function (o, n) {
       let cls = 'opt';
       if (done && o === s.a) cls += ' right';
@@ -1280,6 +1466,7 @@
 
   function writeHtml(s, done) {
     let body = '<div class="dim">' + (s.order ? 'Put the words in order' : 'Write this in Korean') + '</div><div class="prompt">' + esc(s.item.en) + '</div>';
+    if (s.big) body = '<div class="dim">' + esc(s.top) + '</div><div class="ko long">' + esc(s.big) + '</div><div class="en">' + esc(s.sub) + '</div>';
     if (s.dictate) {
       body = '<div class="prompt">Listen and write what you hear</div>' + (done
         ? '<div class="en">' + esc(s.item.en) + '</div>'
@@ -1289,6 +1476,7 @@
       body += '<div class="verdict ' + (course.result ? 'good' : 'bad') + '">' + (course.result ? 'Correct' : 'Not quite') + '</div>' +
         '<div class="ko long">' + esc(s.item.ko) + '</div>' + romHtml(s.item) +
         (course.result ? '' : '<div class="dim">You wrote: ' + esc(course.input || 'nothing') + '</div>') +
+        (s.why ? '<div class="dim">' + esc(s.why) + '</div>' : '') +
         '<div class="row center"><button class="btn small" data-act="say" data-say="' + esc(sayOf(s.item)) + '">Play again</button>' + breakBtn(sayOf(s.item)) + '</div>';
     } else {
       body += '<input type="text" id="winput" class="text" lang="ko" autocomplete="off" spellcheck="false" value="' + esc(course.input) + '">';
@@ -1328,7 +1516,7 @@
     return '<div class="card"><div class="ko">' + course.right + ' / ' + course.total + '</div><div class="en">' + pct + '%</div><div class="dim">' + text + '</div>' +
       (daily ? '<div class="dim">Today\'s session: ' + minutes() + ' minutes.</div>' : '') +
       '<div class="row center"><button class="btn primary" data-act="cback">' + (wb ? 'Back to the workbook' : 'Back to course') + '</button>' +
-      (wb ? '<button class="btn" data-act="wbook" data-w="' + course.wb + '">Another worksheet</button>' : '<button class="btn" data-act="cday" data-n="' + course.n + '">Do it again</button>') + '</div></div>' +
+      (wb ? '<button class="btn" data-act="wbook" data-k="' + course.wb + '">Another sheet</button>' : '<button class="btn" data-act="cday" data-n="' + course.n + '">Do it again</button>') + '</div></div>' +
       (missed.length ? '<div class="panel"><h2 style="margin-top:0">Missed this time</h2>' + itemTable(missed) + '</div>' : '');
   }
 
@@ -1385,6 +1573,17 @@
     } else if (s.type === 'mc') {
       body = mcHtml(s, done);
       buttons = done ? next : '';
+    } else if (s.type === 'hear') {
+      body = hearStepHtml(s);
+      buttons = '<button class="btn primary" data-act="cnext">Answer the questions <kbd>Enter</kbd></button>';
+    } else if (s.type === 'spot') {
+      body = spotHtml(s, done);
+      buttons = done ? next : '';
+    } else if (s.type === 'short') {
+      body = shortHtml(s, done);
+      buttons = done ? next : course.pending
+        ? '<button class="btn bad" data-act="rate" data-ok="0">Mine was wrong</button><button class="btn good" data-act="rate" data-ok="1">Mine was right</button>'
+        : '<button class="btn primary" data-act="wcheck">Check <kbd>Enter</kbd></button><button class="btn" data-act="wclear">Clear</button>';
     } else if (s.type === 'match') {
       body = matchHtml(s);
       buttons = done ? next : '';
@@ -1778,7 +1977,11 @@
         save();
         render();
         break;
-      case 'wbook': startWorkbook(Number(d.w)); break;
+      case 'wbook': startWorkbook(d.k); break;
+      case 'spot': spotPick(Number(d.n)); break;
+      case 'hplay':
+        course.steps[course.i].text.lines.forEach(function (x, i) { speak(x[1], i > 0, d.r ? Number(d.r) : undefined); });
+        break;
       case 'ml': matchPick('l', Number(d.n)); break;
       case 'mr': matchPick('r', Number(d.n)); break;
       case 'consent': setConsent(d.v); break;
@@ -1857,7 +2060,7 @@
         }
       } else if (s.type === 'speak') {
         if (e.key === '1' || e.key === '2') rate(e.key === '2');
-      } else if (e.key === 'Enter' && (done || s.type === 'intro' || s.type === 'recap')) {
+      } else if (e.key === 'Enter' && (done || s.type === 'intro' || s.type === 'recap' || s.type === 'hear')) {
         e.preventDefault();
         advance();
       }

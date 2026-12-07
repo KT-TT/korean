@@ -368,6 +368,10 @@ a { color: var(--accent); }
 .match > div { display: grid; gap: 8px; align-content: start; }
 .match .opt { padding: 8px 12px; font-size: 17px; min-height: 56px; }
 .match .opt.ko { font-size: 20px; }
+.spot button { font-size: 22px; padding: 8px 14px; }
+.spot button[disabled] { opacity: 1; }
+.spot button.hit { border-color: var(--good); background: var(--good-soft); }
+.spot button.miss { border-color: var(--bad); background: var(--bad-soft); }
 .opt.sel { border-color: var(--accent); background: var(--soft); }
 @media (hover: none) {
   kbd { display: none; }
