@@ -335,11 +335,40 @@ input.text:focus { outline: 0; border-color: var(--accent); }
 .part .rom { color: var(--accent); }
 kbd { background: rgba(127, 127, 127, .18); border-radius: 5px; padding: 1px 6px; font-size: 12px; font-family: inherit; margin-left: 4px; }
 .ad { display: none; }
-:root[data-ads="on"] .ad, :root[data-ads="preview"] .ad { display: block; }
+:root[data-ads="on"][data-consent="yes"] .ad, :root[data-ads="preview"] .ad { display: block; }
 #ad-side { min-height: 250px; }
 #ad-foot { max-width: 744px; min-height: 100px; margin: 0 auto 40px; }
 :root[data-ads="preview"] .ad { border: 1px dashed var(--dim); border-radius: 10px; display: grid; place-items: center; color: var(--dim); font-size: 13px; }
 :root[data-ads="preview"] .ad::before { content: "Ad space"; }
+.foot { max-width: 800px; margin: 0 auto; padding: 0 28px 28px; font-size: 13px; }
+a { color: var(--accent); }
+.foot a { color: var(--dim); }
+.consent {
+  position: fixed;
+  left: 50%;
+  bottom: 16px;
+  transform: translateX(-50%);
+  width: min(720px, calc(100vw - 24px));
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 16px 18px;
+  box-shadow: 0 8px 30px rgba(0, 0, 0, .18);
+  z-index: 20;
+}
+.consent[hidden] { display: none; }
+.consent p { margin: 4px 0 0; font-size: 14px; color: var(--dim); }
+.consent .row { flex-wrap: nowrap; }
+.doc { max-width: 720px; }
+.doc li { margin: 6px 0; }
+.match { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 14px 0; }
+.match > div { display: grid; gap: 8px; align-content: start; }
+.match .opt { padding: 8px 12px; font-size: 17px; min-height: 56px; }
+.match .opt.ko { font-size: 20px; }
+.opt.sel { border-color: var(--accent); background: var(--soft); }
 @media (hover: none) {
   kbd { display: none; }
 }
@@ -404,4 +433,7 @@ kbd { background: rgba(127, 127, 127, .18); border-radius: 5px; padding: 1px 6px
   .sheet { padding: 14px; }
   .sheet .whole { font-size: 26px; }
   .starter { font-size: 19px; }
+  .consent { flex-direction: column; align-items: stretch; }
+  .consent .row { justify-content: flex-end; }
+  .foot { padding: 0 14px 24px; }
 }

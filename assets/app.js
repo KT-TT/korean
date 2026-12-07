@@ -2,7 +2,7 @@
   const KEY = 'korean.v1';
   const DAY = 86400000;
   const STEPS = [0, 1, 2, 4, 8, 16, 32, 64];
-  const VIEWS = [['home', 'Home', 'Learn'], ['course', 'Course', 'Learn'], ['reading', 'Reading', 'Learn'], ['speaking', 'Speaking', 'Learn'], ['cards', 'Flashcards', 'Practise'], ['quiz', 'Quiz', 'Practise'], ['guide', 'Guide', 'Reference'], ['hangul', 'Hangul', 'Reference'], ['builder', 'Builder', 'Reference'], ['words', 'Words', 'Reference'], ['settings', 'Settings', 'You']];
+  const VIEWS = [['home', 'Home', 'Learn'], ['course', 'Course', 'Learn'], ['reading', 'Reading', 'Learn'], ['speaking', 'Speaking', 'Learn'], ['cards', 'Flashcards', 'Practise'], ['quiz', 'Quiz', 'Practise'], ['workbook', 'Workbook', 'Practise'], ['guide', 'Guide', 'Reference'], ['hangul', 'Hangul', 'Reference'], ['builder', 'Builder', 'Reference'], ['words', 'Words', 'Reference'], ['settings', 'Settings', 'You']];
   const KINDS = {
     hangul: 'New letters and how to shape each one, then reading, listening, dictation and speaking practice. About 20 minutes.',
     lesson: 'A new conversation, then reading, listening, writing and speaking practice. About 20 to 25 minutes.',
@@ -85,6 +85,7 @@
   let heard = null;
   let lib = null;
   let guideTab = 0;
+  let adsLoaded = false;
 
   function load() {
     const base = { cards: {}, hangul: {}, days: {}, fresh: { date: '', count: 0 }, course: {}, settings: { theme: 'system', newPerDay: 10, romMode: 'auto', rate: 0.9, tiles: true, hear: false, decks: {} } };
@@ -369,13 +370,57 @@
     if (b) b.textContent = isDark() ? 'Light mode' : 'Dark mode';
   }
 
+  function adsMode() {
+    return document.documentElement.dataset.ads || 'off';
+  }
+
+  function consent() {
+    try {
+      return localStorage.getItem('korean.consent');
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function applyConsent() {
+    const box = document.getElementById('consent');
+    if (!box) return;
+    const c = consent();
+    box.hidden = adsMode() === 'off' || !!c;
+    document.documentElement.dataset.consent = c || 'none';
+    const code = document.getElementById('ad-code');
+    if (adsMode() !== 'on' || c !== 'yes' || adsLoaded || !code) return;
+    adsLoaded = true;
+    Array.prototype.forEach.call(code.content.querySelectorAll('script'), function (old) {
+      const sc = document.createElement('script');
+      Array.prototype.forEach.call(old.attributes, function (a) { sc.setAttribute(a.name, a.value); });
+      sc.text = old.text;
+      document.head.appendChild(sc);
+    });
+  }
+
+  function setConsent(v) {
+    const before = consent();
+    try {
+      if (v) localStorage.setItem('korean.consent', v);
+      else localStorage.removeItem('korean.consent');
+    } catch (e) {}
+    if (before === 'yes' && adsLoaded) {
+      location.reload();
+      return;
+    }
+    render();
+  }
+
   function render() {
     applyTheme();
+    applyConsent();
+    const here = view === 'course' && course && course.day.type === 'workbook' ? 'workbook' : view;
     nav.innerHTML = VIEWS.map(function (v, n) {
       return (n === 0 || VIEWS[n - 1][2] !== v[2] ? '<span class="navh">' + v[2] + '</span>' : '') +
-        '<button data-view="' + v[0] + '" class="' + (view === v[0] ? 'on' : '') + '">' + v[1] + '</button>';
+        '<button data-view="' + v[0] + '" class="' + (here === v[0] ? 'on' : '') + '">' + v[1] + '</button>';
     }).join('') + (daily ? '<span class="timer">Today: ' + minutes() + ' min</span>' : '');
-    const views = { home: homeView, course: courseView, reading: readingView, speaking: speakingView, guide: guideView, hangul: hangulView, builder: builderView, cards: cardsView, quiz: quizView, words: wordsView, settings: settingsView };
+    const views = { home: homeView, course: courseView, reading: readingView, speaking: speakingView, guide: guideView, workbook: workbookView, hangul: hangulView, builder: builderView, cards: cardsView, quiz: quizView, words: wordsView, settings: settingsView };
     root.innerHTML = views[view]() + (bd ? breakdownHtml() : '');
     const inp = document.getElementById('winput');
     if (inp) {
@@ -741,6 +786,107 @@
     };
   }
 
+  function blankStep(it, pool) {
+    const words = it.ko.split(' ');
+    const k = Math.floor(Math.random() * words.length);
+    const a = words[k].replace(/[.,!?]/g, '');
+    const opts = [a];
+    const all = [];
+    pool.forEach(function (p) {
+      p.ko.split(' ').forEach(function (w) { all.push(w.replace(/[.,!?]/g, '')); });
+    });
+    shuffle(all).forEach(function (w) {
+      if (opts.length < 4 && w && opts.indexOf(w) < 0 && it.ko.indexOf(w) < 0) opts.push(w);
+    });
+    const shown = words.map(function (w, n) { return n === k ? w.replace(a, '____') : w; }).join(' ');
+    return { type: 'mc', mode: 'blank', item: it, a: a, shown: shown, opts: shuffle(opts) };
+  }
+
+  function matchStep(set) {
+    return { type: 'match', item: set[0], left: set, right: shuffle(set.slice()), got: {}, errs: 0, bad: null };
+  }
+
+  function startWorkbook(w) {
+    const pool = weekItems(w);
+    const seen = {};
+    const short = shuffle(pool.filter(function (it) {
+      if (it.ko.length > 9 || seen[it.en]) return false;
+      seen[it.en] = true;
+      return true;
+    }));
+    const long = shuffle(pool.filter(function (it) { return it.ko.indexOf(' ') > 0; }));
+    const steps = [];
+    [0, 5].forEach(function (from) {
+      const set = short.slice(from, from + 5);
+      if (set.length === 5) steps.push(matchStep(set));
+    });
+    long.slice(0, 6).forEach(function (it) { steps.push(blankStep(it, pool)); });
+    long.slice(6, 10).forEach(function (it) { steps.push(Object.assign(writeStep(it), { order: true })); });
+    long.slice(10, 13).forEach(function (it) { steps.push(writeStep(it)); });
+    long.slice(13, 16).forEach(function (it) { steps.push(writeStep(it, true)); });
+    course = { n: -1, wb: w, day: { id: 'wb' + (w + 1), type: 'workbook', title: KR.course[w].title }, steps: steps, i: 0, right: 0, total: 0, missed: [], test: false, finished: false };
+    view = 'course';
+    enter();
+    window.scrollTo(0, 0);
+  }
+
+  function matchPick(side, n) {
+    const s = course.steps[course.i];
+    if (s.type !== 'match' || course.result !== null) return;
+    if (side === 'l') {
+      if (s.got[s.left[n].ko]) return;
+      course.sel = n;
+      s.bad = null;
+      speak(s.left[n].ko);
+      render();
+      return;
+    }
+    if (course.sel === null || s.got[s.right[n].ko]) return;
+    if (s.right[n] === s.left[course.sel]) {
+      s.got[s.right[n].ko] = true;
+      s.bad = null;
+      course.sel = null;
+      if (Object.keys(s.got).length === s.left.length) {
+        course.result = s.errs === 0;
+        course.total++;
+        if (!s.errs) course.right++;
+        state.days[today()] = (state.days[today()] || 0) + 1;
+        save();
+      }
+    } else {
+      s.errs++;
+      s.bad = n;
+    }
+    render();
+  }
+
+  function matchHtml(s) {
+    function col(list, side) {
+      return list.map(function (it, n) {
+        let cls = 'opt';
+        if (s.got[it.ko]) cls += ' right';
+        else if (side === 'l' && course.sel === n) cls += ' sel';
+        else if (side === 'r' && s.bad === n) cls += ' wrong';
+        return '<button class="' + cls + (side === 'l' ? ' ko' : '') + '" data-act="m' + side + '" data-n="' + n + '"' + (s.got[it.ko] ? ' disabled' : '') + '>' + esc(side === 'l' ? it.ko : it.en) + '</button>';
+      }).join('');
+    }
+    return '<p>Pick a Korean word, then its meaning.' + (s.errs ? ' <span class="dim">Mistakes: ' + s.errs + '</span>' : '') + '</p>' +
+      '<div class="match"><div>' + col(s.left, 'l') + '</div><div>' + col(s.right, 'r') + '</div></div>';
+  }
+
+  function workbookView() {
+    const rows = KR.course.map(function (w, i) {
+      const open = w.lessons.every(function (l, k) { return state.course.done['w' + (i + 1) + 'd' + (k + 1)]; });
+      const r = state.course.done['wb' + (i + 1)];
+      return '<button class="dayrow' + (r ? ' done' : '') + '" data-act="wbook" data-w="' + i + '"' + (open ? '' : ' disabled') + '>' +
+        '<span class="n">Week ' + (i + 1) + '</span><span class="t">' + esc(w.title) + '</span>' +
+        '<span class="s">' + (r ? r.score + ' / ' + r.total : open ? 'Start' : 'Finish the lessons first') + '</span></button>';
+    }).join('');
+    return '<h1>Workbook</h1><p class="dim">A written worksheet for each week of the course: matching, fill in the blank, putting words in order, translating and dictation. ' +
+      'It uses the sentences from that week, so it opens once you have finished the week\'s five lessons. Each worksheet is different every time you open it.</p>' +
+      '<div class="panel"><div class="days">' + rows + '</div></div>';
+  }
+
   function sayStep(it, lines, k) {
     return { type: 'speak', hidden: true, item: it, lines: lines, k: k };
   }
@@ -893,6 +1039,7 @@
   function enter() {
     const s = course.steps[course.i];
     course.pick = null;
+    course.sel = null;
     course.input = '';
     course.result = null;
     course.shown = false;
@@ -1056,9 +1203,10 @@
   function stepLabel(s) {
     if (s.type === 'intro') return s.primer ? 'New letters' : 'Conversation';
     if (s.type === 'recap') return 'Recap';
-    if (s.type === 'write') return s.dictate ? 'Dictation' : 'Writing';
+    if (s.type === 'match') return 'Matching';
+    if (s.type === 'write') return s.dictate ? 'Dictation' : s.order ? 'Word order' : 'Writing';
     if (s.type === 'speak') return s.lines ? 'Role play' : 'Speaking';
-    return { 'ko-en': 'Reading', 'ko-rom': 'Reading', listen: 'Listening', 'hear-ko': 'Listening', 'en-ko': 'Recall' }[s.mode];
+    return { 'ko-en': 'Reading', 'ko-rom': 'Reading', listen: 'Listening', 'hear-ko': 'Listening', 'en-ko': 'Recall', blank: 'Fill in the blank' }[s.mode];
   }
 
   function introHtml(l) {
@@ -1113,6 +1261,8 @@
     let prompt;
     if ((s.mode === 'listen' || s.mode === 'hear-ko') && !done) {
       prompt = '<div class="prompt">' + (s.mode === 'listen' ? 'Listen and choose the meaning' : 'Listen and choose what you heard') + '</div><div class="row center"><button class="btn primary" data-act="say" data-say="' + esc(sayOf(s.item)) + '">Play again</button></div>';
+    } else if (s.mode === 'blank') {
+      prompt = '<div class="dim">Choose the missing word</div><div class="ko long">' + esc(done ? s.item.ko : s.shown) + '</div><div class="en">' + esc(s.item.en) + '</div>';
     } else if (s.mode === 'en-ko') {
       prompt = '<div class="prompt">' + esc(s.item.en) + '</div>';
     } else {
@@ -1129,7 +1279,7 @@
   }
 
   function writeHtml(s, done) {
-    let body = '<div class="dim">Write this in Korean</div><div class="prompt">' + esc(s.item.en) + '</div>';
+    let body = '<div class="dim">' + (s.order ? 'Put the words in order' : 'Write this in Korean') + '</div><div class="prompt">' + esc(s.item.en) + '</div>';
     if (s.dictate) {
       body = '<div class="prompt">Listen and write what you hear</div>' + (done
         ? '<div class="en">' + esc(s.item.en) + '</div>'
@@ -1142,7 +1292,7 @@
         '<div class="row center"><button class="btn small" data-act="say" data-say="' + esc(sayOf(s.item)) + '">Play again</button>' + breakBtn(sayOf(s.item)) + '</div>';
     } else {
       body += '<input type="text" id="winput" class="text" lang="ko" autocomplete="off" spellcheck="false" value="' + esc(course.input) + '">';
-      if (state.settings.tiles) {
+      if (state.settings.tiles || s.order) {
         body += '<div class="pick center">' + s.tiles.map(function (t, n) {
           return '<button data-act="tile" data-n="' + n + '"' + (t.used ? ' disabled' : '') + '>' + esc(t.t) + '</button>';
         }).join('') + '</div>';
@@ -1172,11 +1322,13 @@
   function resultHtml() {
     const pct = Math.round(100 * course.right / course.total);
     const missed = uniq(course.missed);
-    let text = 'Day complete.';
+    const wb = course.day.type === 'workbook';
+    let text = wb ? 'Worksheet complete.' : 'Day complete.';
     if (course.test) text = pct >= 80 ? 'Passed. Well done.' : 'Below the 80 percent pass mark. Look over the phrases below and take it again when you are ready.';
     return '<div class="card"><div class="ko">' + course.right + ' / ' + course.total + '</div><div class="en">' + pct + '%</div><div class="dim">' + text + '</div>' +
       (daily ? '<div class="dim">Today\'s session: ' + minutes() + ' minutes.</div>' : '') +
-      '<div class="row center"><button class="btn primary" data-act="cback">Back to course</button><button class="btn" data-act="cday" data-n="' + course.n + '">Do it again</button></div></div>' +
+      '<div class="row center"><button class="btn primary" data-act="cback">' + (wb ? 'Back to the workbook' : 'Back to course') + '</button>' +
+      (wb ? '<button class="btn" data-act="wbook" data-w="' + course.wb + '">Another worksheet</button>' : '<button class="btn" data-act="cday" data-n="' + course.n + '">Do it again</button>') + '</div></div>' +
       (missed.length ? '<div class="panel"><h2 style="margin-top:0">Missed this time</h2>' + itemTable(missed) + '</div>' : '');
   }
 
@@ -1216,7 +1368,7 @@
 
   function courseView() {
     if (!course) return courseHome();
-    const head = '<h1>Day ' + (course.n + 1) + ': ' + esc(course.day.title) + '</h1>';
+    const head = '<h1>' + (course.day.type === 'workbook' ? 'Workbook' : 'Day ' + (course.n + 1)) + ': ' + esc(course.day.title) + '</h1>';
     if (course.finished) return head + resultHtml();
     const s = course.steps[course.i];
     const done = course.result !== null;
@@ -1232,6 +1384,9 @@
       buttons = '<button class="btn primary" data-act="cnext">Start review practice <kbd>Enter</kbd></button>';
     } else if (s.type === 'mc') {
       body = mcHtml(s, done);
+      buttons = done ? next : '';
+    } else if (s.type === 'match') {
+      body = matchHtml(s);
       buttons = done ? next : '';
     } else if (s.type === 'write') {
       body = writeHtml(s, done);
@@ -1460,6 +1615,9 @@
       '<div class="field"><span>Backup<br><span class="dim">Progress is stored in this browser. Save a backup file now and then.</span></span>' +
       '<span class="row"><button class="btn small" data-act="export">Save backup</button><button class="btn small" data-act="import">Load backup</button></span></div>' +
       '<div class="field"><span>Reset all progress</span><button class="btn small bad" data-act="reset">' + (resetArmed ? 'Click again to confirm' : 'Reset') + '</button></div>' +
+      '</div><div class="panel">' +
+      '<div class="field"><span>Privacy<br><span class="dim">Your progress stays in this browser. It is not sent to a server.</span></span><a class="btn small" href="privacy.html">Privacy policy</a></div>' +
+      (adsMode() === 'off' ? '' : '<div class="field"><span>Advertising cookies<br><span class="dim">' + (consent() === 'yes' ? 'Accepted' : consent() === 'no' ? 'Rejected' : 'Not chosen yet') + '</span></span><button class="btn small" data-act="consent" data-v="">Change</button></div>') +
       '</div>' + (message ? '<p class="dim">' + esc(message) + '</p>' : '') +
       '<input type="file" id="importFile" accept="application/json,.json" hidden>';
   }
@@ -1590,8 +1748,9 @@
       case 'cback':
         if (d.act === 'cback') daily = null;
         clearRec();
+        d.back = course && course.day.type === 'workbook' ? 'workbook' : 'course';
         course = null;
-        go('course');
+        go(d.back);
         break;
       case 'lopen': openLib(d.m, Number(d.l), Number(d.t)); break;
       case 'lquit':
@@ -1619,6 +1778,10 @@
         save();
         render();
         break;
+      case 'wbook': startWorkbook(Number(d.w)); break;
+      case 'ml': matchPick('l', Number(d.n)); break;
+      case 'mr': matchPick('r', Number(d.n)); break;
+      case 'consent': setConsent(d.v); break;
       case 'export': exportBackup(); break;
       case 'import': document.getElementById('importFile').click(); break;
       case 'reset':

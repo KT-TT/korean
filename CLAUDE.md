@@ -32,6 +32,8 @@ It is also published for phone use with GitHub Pages from the public repository 
 - `KR.why` explains the shape of each letter and `KR.guide` holds the Guide page (how the alphabet works, how Korean differs from English). Guide `rows` are `[korean shown, explanation, optional text to speak]`.
 - Appearance: `app.css` defines a light and a dark palette as CSS variables. `state.settings.theme` is `system`, `light` or `dark`, applied as `data-theme` on the html element (a small inline script in `index.html` sets it before first paint). Use the variables, never fixed colours.
 - Ad slots: `#ad-side` (sidebar, desktop only) and `#ad-foot` (below the content) in `index.html` are hidden while the html element has `data-ads="off"`. Set it to `on` and put the ad code inside the slots to use them. Opening the page with `?ads=preview` shows them as dashed placeholders. No ads inside lesson cards.
+- Consent: when ads are `on` or `preview`, the `#consent` prompt asks before anything loads, and the choice is kept in localStorage as `korean.consent`. Ad network scripts go inside `<template id="ad-code">` in `index.html`; they are only injected after the visitor accepts. `privacy.html` is the privacy policy and must stay true to what the site does. Its contact section is still a placeholder.
+- Workbook: the Workbook page builds a worksheet per course week from that week's own sentences (matching, fill in the blank, word order, translation, dictation) using the course step engine, with results stored as `wb1`, `wb2` in `state.course.done`. Do not copy exercises or text from published workbooks.
 
 ## Working rules
 

@@ -29,7 +29,19 @@
 <div class="page">
   <main id="app"></main>
   <div class="ad" id="ad-foot"></div>
+  <footer class="foot"><a href="privacy.html">Privacy</a></footer>
 </div>
+<div class="consent" id="consent" hidden>
+  <div>
+    <b>Cookies and adverts</b>
+    <p>This site is free and is paid for by adverts. If you accept, our advertising partners use cookies to show and measure ads. If you reject, no adverts and no advertising cookies are loaded. Your learning progress stays on this device either way. <a href="privacy.html">Privacy policy</a></p>
+  </div>
+  <div class="row">
+    <button class="btn" data-act="consent" data-v="no">Reject</button>
+    <button class="btn" data-act="consent" data-v="yes">Accept</button>
+  </div>
+</div>
+<template id="ad-code"></template>
 <script src="assets/data.js"></script>
 <script src="assets/app.js"></script>
 </body>
