@@ -273,6 +273,12 @@ input.text:focus { outline: 0; border-color: var(--accent); }
 .guide .line .ko { font-size: 28px; letter-spacing: 2px; }
 .guide .line .toks { display: flex; flex-wrap: wrap; gap: 4px 22px; letter-spacing: 0; }
 .guide .line .tok .rom { font-size: 16px; margin-left: 7px; letter-spacing: 0; }
+.book .figs { margin-bottom: 12px; }
+.book .mouthfig { width: 152px; padding: 6px 8px 8px; break-inside: avoid; }
+.book .mouthfig.two { width: 210px; }
+.book .mouthfig .mouth.lips { width: 96px; }
+.book .glide .mouth.lips { width: 80px; }
+.book .mouthfig .cap { font-size: 11px; }
 .rom.snd { color: var(--accent); font-size: 0.92em; letter-spacing: 0; }
 .figs { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; }
 .mouthfig { width: 210px; flex: none; background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px 10px; }
@@ -392,6 +398,7 @@ a { color: var(--accent); }
 .spot button.miss { border-color: var(--bad); background: var(--bad-soft); }
 .opt.sel { border-color: var(--accent); background: var(--soft); }
 .paper { background: #fff; color: #111; border: 1px solid var(--line); border-radius: 8px; padding: 28px; margin: 16px 0; overflow-x: auto; }
+.paper .mouthfig { --bg: #ffffff; --panel: #ffffff; --line: #d9d3c9; --text: #22201c; --dim: #6f6a61; --accent: #c2452d; --soft: #f8e6e0; --hole: #3b2a25; }
 .paper h1 { color: #111; font-size: 24px; }
 .pnote { color: #444; font-size: 14px; margin-bottom: 18px; }
 .pitem { margin: 0 0 16px; break-inside: avoid; }

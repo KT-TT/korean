@@ -713,8 +713,16 @@
     function read(parts) {
       return parts.map(function (p) {
         return '<h3>' + esc(p.h) + '</h3>' + p.p.map(function (t) { return '<p>' + esc(t) + '</p>'; }).join('') +
-          (p.rows ? '<ul class="eg">' + p.rows.map(function (r) { return '<li><b>' + esc(r[0]) + '</b> ' + esc(r[1]) + '</li>'; }).join('') + '</ul>' : '');
+          (p.rows ? '<ul class="eg">' + p.rows.map(function (r) { return '<li><b>' + esc(r[0]) + '</b> ' + esc(r[1]) + '</li>'; }).join('') + '</ul>' : '') +
+          (p.pic ? '<div class="figs">' + shownIn([p]).map(mouthPic).join('') + '</div>' : '');
       }).join('');
+    }
+    function shownIn(parts) {
+      const out = [];
+      parts.forEach(function (p) {
+        if (p.pic) p.rows.forEach(function (r) { r[0].split(' ').forEach(function (ch) { if (ch.length === 1 && out.indexOf(ch) < 0) out.push(ch); }); });
+      });
+      return out;
     }
     function apart(ch) {
       const c = ch.charCodeAt(0) - 0xAC00;
@@ -734,7 +742,9 @@
       const letters = pr.review ? [] : letterItems(pr.letters);
       const words = pr.words.map(function (x) { return { ko: x[0], rom: x[1], en: x[2] }; });
       const parts = (pr.guide || []).map(function (n) { return KR.guide[0].parts[n]; });
-      start(pr.title, pr.note, read(parts));
+      const drawn = shownIn(parts);
+      const fresh = letters.filter(function (it) { return drawn.indexOf(it.ko) < 0; });
+      start(pr.title, pr.note, read(parts) + (fresh.length ? '<h3>Mouth pictures for the new letters</h3><p>Consonants are shown from the side with the face looking left. Vowels show the lips from the front.</p><div class="figs">' + fresh.map(function (it) { return mouthPic(it.ko); }).join('') + '</div>' : ''));
       concept(parts);
       if (letters.length) {
         ex('Trace and write the letters', '<p>Say the sound each time you write it. The second row of each letter shows it inside a block.</p>' + letters.map(letterBlock).join(''));
