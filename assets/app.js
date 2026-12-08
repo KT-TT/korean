@@ -2,7 +2,7 @@
   const KEY = 'korean.v1';
   const DAY = 86400000;
   const STEPS = [0, 1, 2, 4, 8, 16, 32, 64];
-  const VIEWS = [['home', 'Home', 'Learn'], ['course', 'Course', 'Learn'], ['reading', 'Reading', 'Learn'], ['speaking', 'Speaking', 'Learn'], ['cards', 'Flashcards', 'Practise'], ['quiz', 'Quiz', 'Practise'], ['workbook', 'Workbook', 'Practise'], ['print', 'Printouts', 'Practise'], ['homework', 'Homework', 'Practise'], ['guide', 'Guide', 'Reference'], ['hangul', 'Hangul', 'Reference'], ['builder', 'Builder', 'Reference'], ['words', 'Words', 'Reference'], ['settings', 'Settings', 'You']];
+  const VIEWS = [['home', 'Home', 'Learn'], ['course', 'Course', 'Learn'], ['reading', 'Reading', 'Learn'], ['speaking', 'Speaking', 'Learn'], ['listen', 'Listening', 'Learn'], ['cards', 'Flashcards', 'Practise'], ['quiz', 'Quiz', 'Practise'], ['workbook', 'Workbook', 'Practise'], ['print', 'Printouts', 'Practise'], ['homework', 'Homework', 'Practise'], ['guide', 'Guide', 'Reference'], ['hangul', 'Hangul', 'Reference'], ['builder', 'Builder', 'Reference'], ['words', 'Words', 'Reference'], ['settings', 'Settings', 'You']];
   const KINDS = {
     basics: 'A short read on how Korean is put together, with examples to listen to, then questions to check it has sunk in. About 10 minutes.',
     hangul: 'How the letters are designed, the new letters and how to shape each one, then reading, listening, dictation and speaking practice. About 20 minutes.',
@@ -93,6 +93,10 @@
   let sheet = null;
   const trail = [];
   let hwUnit = null;
+  let audio = null;
+  let audioTimer = null;
+  let audioRun = 0;
+  let wake = null;
 
   function load() {
     const base = { cards: {}, hangul: {}, days: {}, fresh: { date: '', count: 0 }, course: {}, settings: { theme: 'system', newPerDay: 10, romMode: 'auto', rate: 0.9, tiles: true, hear: false, decks: {} } };
@@ -403,6 +407,7 @@
     bd = null;
     romPeek = false;
     if (lib && lib.mode !== view) closeLib();
+    if (audio && view !== 'listen') audioPause();
     message = '';
     render();
     window.scrollTo(0, p.y);
@@ -423,6 +428,7 @@
     bd = null;
     romPeek = false;
     if (lib && lib.mode !== v) closeLib();
+    if (audio && v !== 'listen') audioPause();
     if (v === 'home' && !session && !course) daily = null;
     resetArmed = false;
     message = '';
@@ -494,7 +500,7 @@
       return (n === 0 || VIEWS[n - 1][2] !== v[2] ? '<span class="navh">' + v[2] + '</span>' : '') +
         '<button data-view="' + v[0] + '" class="' + (here === v[0] ? 'on' : '') + '">' + v[1] + '</button>';
     }).join('') + (daily ? '<span class="timer">Today: ' + minutes() + ' min</span>' : '');
-    const views = { home: homeView, course: courseView, reading: readingView, speaking: speakingView, guide: guideView, workbook: workbookView, print: printView, homework: homeworkView, hangul: hangulView, builder: builderView, cards: cardsView, quiz: quizView, words: wordsView, settings: settingsView };
+    const views = { home: homeView, course: courseView, reading: readingView, speaking: speakingView, listen: listenView, guide: guideView, workbook: workbookView, print: printView, homework: homeworkView, hangul: hangulView, builder: builderView, cards: cardsView, quiz: quizView, words: wordsView, settings: settingsView };
     root.innerHTML = backBar() + views[view]() + (bd ? breakdownHtml() : '');
     const inp = document.getElementById('winput');
     if (inp) {
@@ -2448,6 +2454,258 @@
       '<div class="card">' + body + '</div><div class="row center">' + buttons + back + '</div>';
   }
 
+  function audioParts(text, out) {
+    text.replace(/\s*\/\s*/g, ', or ').split(/([가-힣ㄱ-ㅣ][가-힣ㄱ-ㅣ ,]*[가-힣ㄱ-ㅣ]|[가-힣ㄱ-ㅣ])/).forEach(function (part, n) {
+      const t = part.replace(/^[\s,.:;]+/, '').trim();
+      if (!t || !/[A-Za-z가-힣ㄱ-ㅣ]/.test(t)) return;
+      if (n % 2) out.push({ t: 'ko', text: t, show: t });
+      else t.split(/(?<=[.?!])\s+/).forEach(function (x) { if (/[A-Za-z]/.test(x)) out.push({ t: 'en', text: x }); });
+    });
+  }
+
+  function audioGap(ko) {
+    return 1600 + 420 * ko.replace(/[^가-힣]/g, '').length;
+  }
+
+  function lessonAudio(wi, li) {
+    const l = KR.course[wi].lessons[li];
+    const out = [];
+    function en(text) { out.push({ t: 'en', text: text }); }
+    function ko(text, mean, slow) { out.push({ t: 'ko', text: text, show: text, en: mean, rate: slow ? 0.7 : 0 }); }
+    function gap(text, extra) { out.push({ t: 'gap', ms: audioGap(text) + (extra || 0) }); }
+    function head(text) { out.push({ t: 'en', text: text, head: true }); }
+    head('Week ' + (wi + 1) + ', lesson ' + (li + 1) + '. ' + l.title + '.');
+    audioParts(l.goal, out);
+    audioParts(l.note, out);
+    head('First, the new words. You will hear the meaning, then the Korean twice. Say it aloud in each pause.');
+    l.words.forEach(function (w) {
+      audioParts(w[2] + '.', out);
+      ko(w[0], w[2], true);
+      gap(w[0]);
+      ko(w[0], w[2]);
+      gap(w[0]);
+    });
+    head('Now the conversation. Just listen.');
+    l.lines.forEach(function (x) {
+      ko(x[1], x[3]);
+      out.push({ t: 'gap', ms: 500 });
+    });
+    head('Now one line at a time. You will hear the meaning, then the Korean slowly, then at normal speed. Repeat it aloud in each pause.');
+    l.lines.forEach(function (x) {
+      audioParts(x[3], out);
+      ko(x[1], x[3], true);
+      gap(x[1]);
+      ko(x[1], x[3]);
+      gap(x[1]);
+    });
+    head('Now it is your turn. You are the second speaker. When you hear, your line, say it in Korean before the answer comes.');
+    l.lines.forEach(function (x) {
+      if (x[0] === 'B') {
+        audioParts('Your line. ' + x[3], out);
+        gap(x[1], 1500);
+      }
+      ko(x[1], x[3]);
+      out.push({ t: 'gap', ms: 700 });
+    });
+    head('Last, the words again. Say the Korean before you hear it.');
+    l.words.forEach(function (w) {
+      audioParts('How do you say, ' + w[2] + '?', out);
+      gap(w[0], 1200);
+      ko(w[0], w[2]);
+      out.push({ t: 'gap', ms: 700 });
+    });
+    head('That is the end of this lesson. Well done.');
+    return { title: 'Week ' + (wi + 1) + ', lesson ' + (li + 1) + ': ' + l.title, items: out };
+  }
+
+  function storyAudio(x) {
+    const out = [];
+    function ko(text, mean, slow) { out.push({ t: 'ko', text: text, show: text, en: mean, rate: slow ? 0.7 : 0 }); }
+    out.push({ t: 'en', text: x.title + '.', head: true });
+    if (x.note) audioParts(x.note, out);
+    out.push({ t: 'en', text: 'Listen to the whole text first. Do not worry if you miss parts.', head: true });
+    x.lines.forEach(function (ln) {
+      ko(ln[1], ln[2]);
+      out.push({ t: 'gap', ms: 600 });
+    });
+    out.push({ t: 'en', text: 'Now one sentence at a time. You will hear the Korean slowly, then the meaning, then the Korean again. Repeat it aloud in the pause.', head: true });
+    x.lines.forEach(function (ln) {
+      ko(ln[1], ln[2], true);
+      audioParts(ln[2], out);
+      ko(ln[1], ln[2]);
+      out.push({ t: 'gap', ms: audioGap(ln[1]) });
+    });
+    out.push({ t: 'en', text: 'Now the whole text once more. See how much you understand this time.', head: true });
+    x.lines.forEach(function (ln) {
+      ko(ln[1], ln[2]);
+      out.push({ t: 'gap', ms: 600 });
+    });
+    out.push({ t: 'en', text: 'That is the end. Well done.', head: true });
+    return { title: x.title, items: out };
+  }
+
+  function audioBuild(key) {
+    const k = key.split(':');
+    const a = k[0] === 'c' ? lessonAudio(Number(k[1]), Number(k[2])) : storyAudio(libTexts().filter(function (x) { return x.id === k[1]; })[0]);
+    a.key = key;
+    a.i = 0;
+    a.playing = false;
+    a.done = false;
+    return a;
+  }
+
+  function audioNextKey(key) {
+    const k = key.split(':');
+    if (k[0] !== 'c') return null;
+    const w = Number(k[1]);
+    const l = Number(k[2]);
+    if (l + 1 < KR.course[w].lessons.length) return 'c:' + w + ':' + (l + 1);
+    return w + 1 < KR.course.length ? 'c:' + (w + 1) + ':0' : null;
+  }
+
+  function audioVoice() {
+    const list = 'speechSynthesis' in window ? speechSynthesis.getVoices() : [];
+    const en = list.filter(function (v) { return v.lang && v.lang.toLowerCase().indexOf('en') === 0; });
+    return en.find(function (v) { return /en-GB/i.test(v.lang) && /natural|google/i.test(v.name); }) || en.find(function (v) { return /en-GB/i.test(v.lang); }) || en[0] || null;
+  }
+
+  function audioAwake(on) {
+    try {
+      if (on && navigator.wakeLock && !wake) navigator.wakeLock.request('screen').then(function (w) { wake = w; }).catch(function () {});
+      if (!on && wake) { wake.release(); wake = null; }
+    } catch (e) {}
+  }
+
+  function audioStep() {
+    clearTimeout(audioTimer);
+    if (!audio || !audio.playing) return;
+    const run = ++audioRun;
+    function next() {
+      if (run !== audioRun || !audio || !audio.playing) return;
+      audio.i++;
+      if (audio.i >= audio.items.length) {
+        const nk = audio.auto === false ? null : audioNextKey(audio.key);
+        if (nk) {
+          const auto = audio.auto;
+          audio = audioBuild(nk);
+          audio.auto = auto;
+          audio.playing = true;
+        } else {
+          audio.i = audio.items.length - 1;
+          audio.playing = false;
+          audio.done = true;
+          audioAwake(false);
+        }
+      }
+      if (view === 'listen') render();
+      audioStep();
+    }
+    const it = audio.items[audio.i];
+    if (it.t === 'gap' || !('speechSynthesis' in window)) {
+      audioTimer = setTimeout(next, it.t === 'gap' ? it.ms : 1500);
+      return;
+    }
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(it.text);
+    if (it.t === 'ko') {
+      u.lang = 'ko-KR';
+      if (voice) u.voice = voice;
+      u.rate = it.rate || state.settings.rate;
+    } else {
+      const v = audioVoice();
+      u.lang = v ? v.lang : 'en-GB';
+      if (v) u.voice = v;
+      u.rate = 1;
+    }
+    u.onend = function () { audioTimer = setTimeout(next, 250); };
+    u.onerror = function () { audioTimer = setTimeout(next, 250); };
+    speechSynthesis.speak(u);
+  }
+
+  function audioPlay() {
+    if (!audio) return;
+    if (audio.done) { audio.i = 0; audio.done = false; }
+    audio.playing = true;
+    audioAwake(true);
+    render();
+    audioStep();
+  }
+
+  function audioPause() {
+    if (!audio) return;
+    audio.playing = false;
+    audioRun++;
+    clearTimeout(audioTimer);
+    if ('speechSynthesis' in window) speechSynthesis.cancel();
+    audioAwake(false);
+  }
+
+  function audioJump(n) {
+    if (!audio) return;
+    let i = audio.i;
+    if (n > 0) {
+      i++;
+      while (i < audio.items.length - 1 && !audio.items[i].head) i++;
+    } else {
+      i--;
+      while (i > 0 && !audio.items[i].head) i--;
+    }
+    audio.i = Math.max(0, Math.min(audio.items.length - 1, i));
+    audio.done = false;
+    audioRun++;
+    clearTimeout(audioTimer);
+    if ('speechSynthesis' in window) speechSynthesis.cancel();
+    render();
+    audioStep();
+  }
+
+  function audioMinutes(a) {
+    const ms = a.items.reduce(function (t, it) { return t + (it.t === 'gap' ? it.ms : it.t === 'ko' ? 900 + 330 * it.text.length / (it.rate ? 0.7 : 1) : 400 + 62 * it.text.length); }, 0);
+    return Math.max(1, Math.round(ms / 60000));
+  }
+
+  function listenView() {
+    if (audio) {
+      const it = audio.items[audio.i];
+      let last = it;
+      for (let n = audio.i; n >= 0 && last.t === 'gap'; n--) last = audio.items[n];
+      const body = it.t === 'gap' && last.t === 'ko'
+        ? '<div class="dim">Your turn. Say it aloud.</div><div class="' + koClass(last.show) + '">' + esc(last.show) + '</div>' + sayHtml(last.show, romOf(last.show.replace(/[^가-힣 ]/g, ' ').replace(/ +/g, ' ').trim())) + (last.en ? meansHtml(last.en, 'en') : '')
+        : last.t === 'ko'
+          ? '<div class="' + koClass(last.show) + '">' + esc(last.show) + '</div>' + sayHtml(last.show, romOf(last.show.replace(/[^가-힣 ]/g, ' ').replace(/ +/g, ' ').trim())) + (last.en ? meansHtml(last.en, 'en') : '')
+          : '<div class="en">' + esc(last.text || '') + '</div>';
+      const pct = Math.round(100 * (audio.i + 1) / audio.items.length);
+      return '<h1>' + esc(audio.title) + '</h1><div class="bar"><i style="width:' + pct + '%"></i></div>' +
+        '<p class="dim">' + (audio.done ? 'Finished' : audio.playing ? 'Playing' : 'Paused') + ' · about ' + audioMinutes(audio) + ' minutes</p>' +
+        '<div class="card">' + body + '</div>' +
+        '<div class="row center"><button class="btn" data-act="ajump" data-n="-1">Back a section</button>' +
+        '<button class="btn primary" data-act="' + (audio.playing ? 'apause' : 'aplay') + '">' + (audio.playing ? 'Pause' : audio.done ? 'Play again' : 'Play') + '</button>' +
+        '<button class="btn" data-act="ajump" data-n="1">Skip a section</button></div>' +
+        '<div class="row center"><button class="btn small" data-act="aauto">' + (audio.key[0] === 'c' ? 'Carry on to the next lesson: ' + (audio.auto === false ? 'off' : 'on') : 'Stops at the end') + '</button>' +
+        '<button class="btn small" data-act="aclose">All audio lessons</button></div>' +
+        '<p class="dim">Keep this page open and the screen on while you listen. Most phones stop the voice when the screen locks.</p>';
+    }
+    const months = [];
+    KR.course.forEach(function (w, wi) {
+      const m = Math.floor(wi / 4);
+      if (!months[m]) months[m] = '';
+      months[m] += '<h3>Week ' + (wi + 1) + ': ' + esc(w.title) + '</h3><div class="days">' + w.lessons.map(function (l, li) {
+        return '<button class="dayrow" data-act="aopen" data-k="c:' + wi + ':' + li + '"><span class="n">' + (li + 1) + '</span><span class="t">' + esc(l.title) + '</span><span class="s">Listen</span></button>';
+      }).join('') + '</div>';
+    });
+    const next = DAYS.filter(function (d) { return d.type === 'lesson' && !state.course.done[d.id]; })[0];
+    const stories = KR.library.map(function (lv) {
+      return '<h3>' + esc(lv.title) + '</h3><div class="days">' + lv.texts.map(function (x) {
+        return '<button class="dayrow" data-act="aopen" data-k="s:' + x.id + '"><span class="t">' + esc(x.title) + '</span><span class="s">Listen</span></button>';
+      }).join('') + '</div>';
+    }).join('');
+    return '<h1>Listening</h1><p class="dim">Audio lessons you can follow with your eyes closed. A voice explains each lesson in English, says the Korean, and leaves pauses for you to repeat and answer aloud. Good for a walk, the dishes or the bus.</p>' +
+      (next ? '<div class="panel"><div class="deckhead"><div><b>Your next lesson</b><br><span class="dim">Week ' + (next.week + 1) + ', lesson ' + (next.lesson + 1) + ': ' + esc(next.title) + '</span></div>' +
+        '<button class="btn primary" data-act="aopen" data-k="c:' + next.week + ':' + next.lesson + '">Listen</button></div></div>' : '') +
+      months.map(function (html, m) { return '<details class="panel fold"' + (next && Math.floor(next.week / 4) === m ? ' open' : '') + '><summary>Month ' + (m + 1) + ' lessons</summary>' + html + '</details>'; }).join('') +
+      '<details class="panel fold"><summary>Stories and texts</summary><p class="dim">The reading texts, read aloud whole, then sentence by sentence with the meaning, then whole again.</p>' + stories + '</details>';
+  }
+
   function wordsView() {
     const rom = romOn();
     return '<h1>Words</h1><p class="dim">Click a word to hear it. Untick a deck to leave it out of flashcards and quizzes.</p>' + DECKS.map(function (d) {
@@ -2664,6 +2922,27 @@
         go('print', d.k || null);
         break;
       case 'print': window.print(); break;
+      case 'aopen':
+        audioPause();
+        audio = audioBuild(d.k);
+        audioPlay();
+        window.scrollTo(0, 0);
+        break;
+      case 'aplay': audioPlay(); break;
+      case 'apause':
+        audioPause();
+        render();
+        break;
+      case 'ajump': audioJump(Number(d.n)); break;
+      case 'aauto':
+        if (audio.key[0] === 'c') audio.auto = audio.auto === false;
+        render();
+        break;
+      case 'aclose':
+        audioPause();
+        audio = null;
+        render();
+        break;
       case 'back':
         if (window.history && history.state && history.state.d === trail.length) history.back();
         else goBack();
