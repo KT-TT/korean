@@ -91,6 +91,7 @@
   let guideTab = 0;
   let adsLoaded = false;
   let sheet = null;
+  const trail = [];
   let hwUnit = null;
 
   function load() {
@@ -384,7 +385,40 @@
     return String.fromCharCode(code);
   }
 
-  function go(v) {
+  function remember() {
+    trail.push({ view: view, sheet: sheet, hwUnit: hwUnit, guideTab: guideTab, y: window.scrollY || 0 });
+    if (trail.length > 30) trail.shift();
+    try { history.pushState({ d: trail.length }, ''); } catch (e) {}
+  }
+
+  function goBack(depth) {
+    if (!trail.length) return;
+    const at = Math.max(0, Math.min(depth === undefined ? trail.length - 1 : depth, trail.length - 1));
+    const p = trail[at];
+    trail.length = at;
+    view = p.view;
+    sheet = p.sheet;
+    hwUnit = p.hwUnit;
+    guideTab = p.guideTab;
+    bd = null;
+    romPeek = false;
+    if (lib && lib.mode !== view) closeLib();
+    message = '';
+    render();
+    window.scrollTo(0, p.y);
+  }
+
+  function backBar() {
+    if (!trail.length) return '';
+    const p = trail[trail.length - 1];
+    const name = VIEWS.filter(function (v) { return v[0] === p.view; })[0][1];
+    return '<div class="backbar noprint"><button class="btn small" data-act="back">Back to ' + esc(name) + '</button></div>';
+  }
+
+  function go(v, k) {
+    const next = k === undefined ? (v === 'print' ? null : sheet) : k;
+    if (v !== view || (v === 'print' && next !== sheet)) remember();
+    if (v === 'print') sheet = next;
     view = v;
     bd = null;
     romPeek = false;
@@ -461,7 +495,7 @@
         '<button data-view="' + v[0] + '" class="' + (here === v[0] ? 'on' : '') + '">' + v[1] + '</button>';
     }).join('') + (daily ? '<span class="timer">Today: ' + minutes() + ' min</span>' : '');
     const views = { home: homeView, course: courseView, reading: readingView, speaking: speakingView, guide: guideView, workbook: workbookView, print: printView, homework: homeworkView, hangul: hangulView, builder: builderView, cards: cardsView, quiz: quizView, words: wordsView, settings: settingsView };
-    root.innerHTML = views[view]() + (bd ? breakdownHtml() : '');
+    root.innerHTML = backBar() + views[view]() + (bd ? breakdownHtml() : '');
     const inp = document.getElementById('winput');
     if (inp) {
       inp.focus();
@@ -2482,6 +2516,11 @@
     reader.readAsText(file);
   }
 
+  if (window.addEventListener) window.addEventListener('popstate', function (e) {
+    const d = e.state && e.state.d ? e.state.d : 0;
+    if (d < trail.length) goBack(d);
+  });
+
   document.addEventListener('click', function (e) {
     const v = e.target.closest('[data-view]');
     if (v) {
@@ -2622,10 +2661,13 @@
       case 'consent': setConsent(d.v); break;
       case 'psheet':
         if (course && course.finished) course = null;
-        sheet = d.k || null;
-        go('print');
+        go('print', d.k || null);
         break;
       case 'print': window.print(); break;
+      case 'back':
+        if (window.history && history.state && history.state.d === trail.length) history.back();
+        else goBack();
+        break;
       case 'hwopen':
         hwUnit = Number(d.n);
         render();
