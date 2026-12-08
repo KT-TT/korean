@@ -35,16 +35,16 @@ Status shows what exists in the app today.
 | 0 (week 1) | Reading Hangul, with how the alphabet is designed taught day by day, then two short days on how Korean sentences work | Letters, syllable blocks, final consonants, word order, particles, politeness | Single words | Sound drills | Built |
 | 1 | Meeting people, food and shopping, getting around, talking about yourself | 이에요/예요, 은/는, 이/가, 을/를, numbers, 주세요 | Level 1: first sentences | Shadowing, introducing yourself | Built |
 | 2 | Routines, out and about, describing, spending time together | Present and past 아요/어요, 고 싶어요, 을 거예요, 아서/어서 | Level 1 | Answering simple questions about yourself | Built |
-| 3 | Past events and stories: yesterday, last weekend, childhood | Past tense in full, 고, 지만, 을 때, time words | Level 2: children's stories | Retelling a short story | Reading and speaking built, course lessons to write |
-| 4 | Plans and invitations: trips, appointments, phone calls | 을까요, 을게요, 으러 가다, 기 전에, 은 후에 | Level 2 | Making and changing plans | Reading and speaking built, course lessons to write |
-| 5 | Friends and casual speech | 반말, 아/어, 자, 지, 네 and 응 | Level 3: comic scenes | Acting out both sides of a casual chat | Reading and speaking built, course lessons to write |
-| 6 | Feelings, health and daily problems | 아/어야 하다, 으면, 아/어도 되다, 으면 안 되다 | Level 3: diaries, plain 다 style | Describing your day and how you felt | Reading and speaking built, course lessons to write |
-| 7 | Home, cooking and instructions | Noun modifiers 는/은/을, 는 법, 으세요, 지 마세요 | Level 4: instructions | Explaining how to do something step by step | Reading and speaking built, course lessons to write |
-| 8 | Work, study and reasons | 기 때문에, 으니까, 는데, 을 수 있다, 아/어 보다 | Level 4: longer folktales | Retelling with reasons and opinions | Reading and speaking built, course lessons to write |
-| 9 | Korean customs and holidays | Honorifics 으시, 께서, 드리다, comparisons 보다 | Level 5: culture notes | Explaining a custom and comparing with home | Reading and speaking built, course lessons to write |
-| 10 | Places, travel and the news | Passive basics, 게 되다, 는 것 같다, indirect quotes 다고 하다 | Level 5 | One minute description of a place | Reading and speaking built, course lessons to write |
-| 11 | History and society | Written style endings, 으며, 에 의해, 기 위해 | Level 6: history notes | Summarising what happened and why | Reading and speaking built, course lessons to write |
-| 12 | Review and a final project | Consolidation of everything above | Level 6, plus a first real children's book or webtoon | A three minute talk about yourself, recorded | To write |
+| 3 | Past events and stories: yesterday, last weekend, childhood | Past tense in full, 고, 지만, 을 때, time words | Level 2: children's stories | Retelling a short story | Built |
+| 4 | Plans and invitations: trips, appointments, phone calls | 을까요, 을게요, 으러 가다, 기 전에, 은 후에 | Level 2 | Making and changing plans | Built |
+| 5 | Friends and casual speech | 반말, 아/어, 자, 지, 네 and 응 | Level 3: comic scenes | Acting out both sides of a casual chat | Built |
+| 6 | Feelings, health and daily problems | 아/어야 하다, 으면, 아/어도 되다, 으면 안 되다 | Level 3: diaries, plain 다 style | Describing your day and how you felt | Built |
+| 7 | Home, cooking and instructions | Noun modifiers 는/은/을, 는 법, 으세요, 지 마세요 | Level 4: instructions | Explaining how to do something step by step | Built |
+| 8 | Work, study and reasons | 기 때문에, 으니까, 는데, 을 수 있다, 아/어 보다 | Level 4: longer folktales | Retelling with reasons and opinions | Built |
+| 9 | Korean customs and holidays | Honorifics 으시, 께서, 드리다, comparisons 보다 | Level 5: culture notes | Explaining a custom and comparing with home | Built |
+| 10 | Places, travel and the news | Passive basics, 게 되다, 는 것 같다, indirect quotes 다고 하다 | Level 5 | One minute description of a place | Built |
+| 11 | History and society | Written style endings, 으며, 에 의해, 기 위해 | Level 6: history notes | Summarising what happened and why | Built |
+| 12 | Review and a final project | Consolidation of everything above | Level 6, plus a first real children's book or webtoon | A three minute talk about yourself, recorded | Course lessons built; final project is done on your own |
 
 ## The reading ladder
 
