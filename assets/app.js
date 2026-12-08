@@ -1023,11 +1023,22 @@
       '<div class="panel"><h2 style="margin-top:0">All letters by group</h2><div class="days">' + groups + '</div></div>' + weeks;
   }
 
+  function rowHead(ko) {
+    const sounds = {};
+    KR.hangul.forEach(function (g) { g.items.forEach(function (it) { sounds[it[0]] = it[1]; }); });
+    const toks = ko.split(' ');
+    if (toks.every(function (t) { return sounds[t]; })) {
+      return '<div class="ko toks">' + toks.map(function (t) { return '<span class="tok">' + t + '<span class="rom">' + esc(sounds[t]) + '</span></span>'; }).join('') + '</div>';
+    }
+    const rom = /[가-힣]/.test(ko) ? romOf(ko.replace(/[^가-힣 ]/g, ' ').replace(/ +/g, ' ').trim()) : '';
+    return '<div class="ko">' + esc(ko) + '</div>' + (rom ? '<div class="rom">' + esc(rom) + '</div>' : '');
+  }
+
   function guidePart(part) {
     return '<div class="panel"><h2 style="margin-top:0">' + esc(part.h) + '</h2>' +
       part.p.map(function (t) { return '<p>' + esc(t) + '</p>'; }).join('') +
       (part.rows ? part.rows.map(function (r) {
-        return '<div class="line" data-act="say" data-say="' + esc(r[2] || r[0]) + '"><div><div class="ko">' + esc(r[0]) + '</div><div class="dim">' + esc(r[1]) + '</div>' + (part.pic ? mouthPics(r[0]) : '') + '</div></div>';
+        return '<div class="line" data-act="say" data-say="' + esc(r[2] || r[0]) + '"><div>' + rowHead(r[0]) + '<div class="dim">' + esc(r[1]) + '</div>' + (part.pic ? mouthPics(r[0]) : '') + '</div></div>';
       }).join('') : '') + '</div>';
   }
 
