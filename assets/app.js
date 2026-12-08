@@ -302,6 +302,39 @@
     return s;
   }
 
+  const EASY = {
+    'ㅏ': 'ah', 'ㅐ': 'eh', 'ㅑ': 'yah', 'ㅒ': 'yeh', 'ㅓ': 'uh', 'ㅔ': 'eh', 'ㅕ': 'yuh', 'ㅖ': 'yeh', 'ㅗ': 'oh', 'ㅘ': 'wah', 'ㅙ': 'weh',
+    'ㅚ': 'weh', 'ㅛ': 'yoh', 'ㅜ': 'oo', 'ㅝ': 'wuh', 'ㅞ': 'weh', 'ㅟ': 'wee', 'ㅠ': 'yoo', 'ㅡ': 'eu', 'ㅢ': 'eui', 'ㅣ': 'ee'
+  };
+
+  function easyOf(ko) {
+    return ko.replace(/[^가-힣 ]/g, ' ').split(' ').map(function (w) {
+      return soundOut(w).map(function (x) {
+        const c = x.t || x.i;
+        let v = EASY[x.v];
+        let ini = c === 'ㄹ' ? x.ri : KR.initials[CHO.indexOf(c)][1];
+        if (c === 'ㅅ' && 'ㅣㅑㅕㅛㅠㅒㅖㅟ'.indexOf(x.v) >= 0) {
+          ini = 'sh';
+          if (v[0] === 'y') v = v.slice(1);
+        }
+        return ini + v + (ENDS[x.f] || '');
+      }).join('-');
+    }).filter(Boolean).join(' ');
+  }
+
+  function sayText(ko, rom) {
+    const easy = easyOf(ko);
+    return esc(rom) + (easy ? ' <span class="easy">- ' + esc(easy) + '</span>' : '');
+  }
+
+  function sayHtml(ko, rom) {
+    return '<div class="rom"><span class="lab">say</span>' + sayText(ko, rom) + '</div>';
+  }
+
+  function meansHtml(en, cls) {
+    return '<div class="' + cls + '"><span class="lab">means</span>' + esc(en) + '</div>';
+  }
+
   function openBreakdown(text) {
     const words = text.split(' ').map(soundOut).filter(function (w) { return w.length; });
     if (!words.length) return;
@@ -462,7 +495,7 @@
       notice = '<div class="panel notice"><b>No Korean voice found.</b> Audio needs a Korean voice. ' +
         'Chrome normally offers one called Google 한국의 when you are online. You can also add one in Windows Settings, Time and language, Speech, Add voices, Korean.</div>';
     }
-    return '<h1>안녕하세요 <span class="gloss"><span class="rom">annyeonghaseyo</span> Hello</span></h1><p class="dim">Welcome back. A little every day works better than a lot once a week.</p>' +
+    return '<h1>안녕하세요 <span class="gloss"><span class="lab">say</span><span class="rom">' + sayText('안녕하세요', 'annyeonghaseyo') + '</span> <span class="lab">means</span>Hello</span></h1><p class="dim">Welcome back. A little every day works better than a lot once a week.</p>' +
       '<div class="stats">' +
       '<div class="stat"><b>' + streak() + '</b><span>day streak</span></div>' +
       '<div class="stat"><b>' + due + '</b><span>cards due</span></div>' +
@@ -1053,7 +1086,7 @@
       return '<div class="ko toks">' + toks.map(function (t) { return '<span class="tok">' + t + '<span class="rom">' + esc(sounds[t]) + '</span></span>'; }).join('') + '</div>';
     }
     const rom = /[가-힣]/.test(ko) ? romOf(ko.replace(/[^가-힣 ]/g, ' ').replace(/ +/g, ' ').trim()) : '';
-    return '<div class="ko">' + esc(ko) + '</div>' + (rom ? '<div class="rom">' + esc(rom) + '</div>' : '');
+    return '<div class="ko">' + esc(ko) + '</div>' + (rom ? '<div class="rom">' + sayText(ko, rom) + '</div>' : '');
   }
 
   function guidePart(part) {
@@ -1168,7 +1201,7 @@
     let inner = '<div class="ko">' + esc(c.ko) + '</div>';
     let buttons;
     if (session.shown) {
-      inner += romHtml(c) + '<div class="en">' + esc(c.en) + '</div>' +
+      inner += romHtml(c) + meansHtml(c.en, 'en') +
         '<div class="row center"><button class="btn small" data-act="say" data-say="' + esc(c.ko) + '">Play again</button>' + breakBtn(c.ko) + '</div>';
       buttons = '<button class="btn bad" data-act="grade" data-g="again">Again <kbd>1</kbd></button>' +
         '<button class="btn" data-act="grade" data-g="good">Good <kbd>2</kbd></button>' +
@@ -1947,7 +1980,7 @@
   }
 
   function romHtml(it) {
-    if (romOn()) return '<div class="rom">' + esc(it.rom) + '</div>';
+    if (romOn()) return sayHtml(it.ko, it.rom);
     return '<div><button class="btn small" data-act="peek">Show romanization</button></div>';
   }
 
@@ -1961,14 +1994,20 @@
 
   function lineHtml(x) {
     return '<div class="line" data-act="say" data-say="' + esc(x[1]) + '"><span class="who">' + (x[0] === 'B' ? 'You' : 'A') + '</span><div>' +
-      '<div class="ko">' + esc(x[1]) + '</div>' + (romOn() ? '<div class="rom">' + esc(x[2]) + '</div>' : '') + '<div class="dim">' + esc(x[3]) + '</div></div>' +
+      '<div class="ko">' + esc(x[1]) + '</div>' + (romOn() ? sayHtml(x[1], x[2]) : '') + meansHtml(x[3], 'dim') + '</div>' +
       '<span class="end">' + breakBtn(x[1]) + '</span></div>';
   }
 
+  function tableHead(rom, extra) {
+    let cells = '<th>Korean</th>' + (rom ? '<th>Say</th>' : '') + '<th>Means</th>';
+    while (extra-- > 0) cells += '<th></th>';
+    return '<tr class="head">' + cells + '</tr>';
+  }
+
   function itemTable(items) {
-    return '<table>' + items.map(function (it) {
+    return '<table>' + tableHead(romOn(), 1) + items.map(function (it) {
       return '<tr class="word" data-act="say" data-say="' + esc(it.ko) + '"><td class="ko">' + esc(it.ko) + '</td>' +
-        (romOn() ? '<td class="dim">' + esc(it.rom) + '</td>' : '') + '<td>' + esc(it.en) + '</td><td class="lv">' + breakBtn(it.ko) + '</td></tr>';
+        (romOn() ? '<td class="dim">' + sayText(it.ko, it.rom) + '</td>' : '') + '<td>' + esc(it.en) + '</td><td class="lv">' + breakBtn(it.ko) + '</td></tr>';
     }).join('') + '</table>';
   }
 
@@ -2091,7 +2130,7 @@
     let body;
     if (open) {
       body = (s.hidden ? '' : '<div class="dim">Listen, then say it aloud</div>') +
-        '<div class="ko long">' + esc(s.item.ko) + '</div>' + romHtml(s.item) + '<div class="en">' + esc(s.item.en) + '</div>' +
+        '<div class="ko long">' + esc(s.item.ko) + '</div>' + romHtml(s.item) + meansHtml(s.item.en, 'en') +
         '<div class="row center"><button class="btn small" data-act="say" data-say="' + esc(sayOf(s.item)) + '">Listen</button>' + breakBtn(sayOf(s.item)) + '</div>';
     } else {
       body = '<div class="dim">Say this in Korean</div><div class="prompt">' + esc(s.item.en) + '</div>';
@@ -2382,11 +2421,11 @@
         const s = state.cards[c.id];
         const lv = !s ? 'New' : s.box === 0 ? 'Learning' : 'Level ' + s.box;
         return '<tr class="word" data-act="say" data-say="' + esc(c.ko) + '"><td class="ko">' + esc(c.ko) + '</td>' +
-          (rom ? '<td class="dim">' + esc(c.rom) + '</td>' : '') + '<td>' + esc(c.en) + '</td><td class="lv">' + lv + '</td><td class="lv">' + breakBtn(c.ko) + '</td></tr>';
+          (rom ? '<td class="dim">' + sayText(c.ko, c.rom) + '</td>' : '') + '<td>' + esc(c.en) + '</td><td class="lv">' + lv + '</td><td class="lv">' + breakBtn(c.ko) + '</td></tr>';
       }).join('');
       return '<div class="panel"><div class="deckhead"><h2 style="margin:0">' + esc(d.name) + '</h2>' +
         '<label class="check"><input type="checkbox" data-set="deck" data-id="' + d.id + '"' + (deckOn(d.id) ? ' checked' : '') + '> Study this deck</label></div>' +
-        (rows ? '<table>' + rows + '</table>' : '<p class="dim">Finish a course lesson and its phrases appear here and in your flashcards.</p>') + '</div>';
+        (rows ? '<table>' + tableHead(rom, 2) + rows + '</table>' : '<p class="dim">Finish a course lesson and its phrases appear here and in your flashcards.</p>') + '</div>';
     }).join('');
   }
 
