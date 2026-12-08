@@ -478,7 +478,7 @@
       const it = KR.hangul[picked.g].items[picked.i];
       detail = '<div class="panel detail"><div class="big">' + it[0] + '</div><div><div class="rom" style="font-size:22px;color:var(--accent)">' + esc(it[1]) + '</div>' +
         '<div>' + esc(it[3]) + '</div>' + shapeHtml(it[0]) + '<div><b>Mouth:</b> ' + esc(KR.mouth[it[0]] || '') + '</div><div class="dim">Played as ' + it[2] + '</div>' +
-        '<div class="row" style="margin-top:8px"><button class="btn small" data-act="say" data-say="' + it[2] + '">Play again</button></div></div></div>';
+        '<div class="row" style="margin-top:8px"><button class="btn small" data-act="say" data-say="' + it[2] + '">Play again</button></div></div>' + mouthPic(it[0]) + '</div>';
     }
     const groups = KR.hangul.map(function (g, gi) {
       const cells = g.items.map(function (it, ii) {
@@ -499,6 +499,124 @@
 
   function shapeHtml(ch) {
     return KR.why[ch] ? '<div><b>Shape:</b> ' + esc(KR.why[ch]) + '</div>' : '';
+  }
+
+  const PLACES = {
+    back: ['ㄱㅋㄲ', 'The back of the tongue lifts to the soft roof of the mouth.'],
+    tip: ['ㄴㄷㅌㄸㄹ', 'The tip of the tongue lifts to the ridge behind the upper teeth.'],
+    lips: ['ㅁㅂㅍㅃ', 'The lips close.'],
+    teeth: ['ㅅㅆ', 'The tongue tip comes close to the ridge just behind the teeth, leaving a narrow gap.'],
+    blade: ['ㅈㅊㅉ', 'The flat front of the tongue presses on the ridge behind the upper teeth.'],
+    throat: ['ㅇㅎ', 'The mouth is open and the throat is clear.']
+  };
+  const AIRS = {
+    nose: ['ㄴㅁ', 'The air goes out through the nose.'],
+    light: ['ㄱㄷㅂㅈ', 'Let go gently, with a light puff of air.'],
+    strong: ['ㅋㅌㅍㅊ', 'Let go with a strong puff of air.'],
+    tight: ['ㄲㄸㅃㅉㅆ', 'Tighten the throat. No puff of air.'],
+    hiss: ['ㅅ', 'Air hisses softly through the gap.'],
+    breath: ['ㅎ', 'Breath flows out through the open throat.'],
+    tap: ['ㄹ', 'One quick tap, then the tongue drops away.'],
+    none: ['ㅇ', 'No sound of its own at the start of a block.']
+  };
+  const TONGUES = {
+    rest: 'M150 172 C152 140 146 112 120 104 C100 98 76 100 64 106 C58 110 60 118 70 121 C92 126 112 134 118 172 Z',
+    back: 'M150 172 C158 130 162 84 148 62 C138 54 124 70 104 88 C88 100 72 102 64 108 C58 112 60 119 70 121 C92 126 112 134 118 172 Z',
+    tip: 'M150 172 C152 142 146 118 122 112 C102 108 84 110 74 102 C68 94 68 80 62 72 C56 76 54 96 58 108 C61 118 68 122 78 124 C96 128 112 136 118 172 Z',
+    blade: 'M150 172 C152 142 146 116 124 106 C108 98 96 78 84 60 C76 60 66 66 60 76 C56 86 56 100 60 110 C63 119 70 123 80 125 C98 129 112 136 118 172 Z',
+    teeth: 'M150 172 C152 142 146 116 122 110 C102 106 86 104 76 94 C72 88 70 84 66 82 C60 86 56 98 59 108 C62 118 68 122 78 124 C96 128 112 136 118 172 Z'
+  };
+  const MARKS = {
+    back: 'M104 88 C124 70 138 54 148 62 C160 82 158 126 152 160',
+    tip: 'M63 73 C68 82 68 96 76 103 C88 110 104 108 124 113',
+    blade: 'M60 76 C66 66 76 60 84 60'
+  };
+  const LIPS = {
+    'ㅏ': [44, 40, 0, 'Jaw dropped, mouth wide open.'],
+    'ㅓ': [40, 24, 0, 'Half open, lips relaxed, not rounded.'],
+    'ㅗ': [18, 18, 1, 'A small circle, lips pushed forward.'],
+    'ㅜ': [11, 11, 1, 'A tighter circle, lips pushed further forward.'],
+    'ㅡ': [52, 5, 0, 'Lips flat, teeth nearly closed.'],
+    'ㅣ': [58, 10, 0, 'Lips spread wide, as in a smile.'],
+    'ㅐ': [50, 22, 0, 'Half open, lips a little spread.'],
+    'ㅔ': [50, 16, 0, 'A little less open than ㅐ, lips a little spread.']
+  };
+  const GLIDES = {
+    'ㅑ': 'ㅣㅏ', 'ㅕ': 'ㅣㅓ', 'ㅛ': 'ㅣㅗ', 'ㅠ': 'ㅣㅜ', 'ㅒ': 'ㅣㅐ', 'ㅖ': 'ㅣㅔ', 'ㅘ': 'ㅗㅏ', 'ㅙ': 'ㅗㅐ',
+    'ㅚ': 'ㅜㅔ', 'ㅝ': 'ㅜㅓ', 'ㅞ': 'ㅜㅔ', 'ㅟ': 'ㅜㅣ', 'ㅢ': 'ㅡㅣ'
+  };
+
+  function keyOf(map, ch) {
+    return Object.keys(map).filter(function (k) { return map[k][0].indexOf(ch) >= 0; })[0];
+  }
+
+  function sideSvg(ch) {
+    const place = keyOf(PLACES, ch);
+    const air = keyOf(AIRS, ch);
+    const shut = place === 'lips';
+    const hi = 'fill="none" stroke="var(--accent)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"';
+    const thin = 'fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"';
+    function puff(y, x) {
+      return '<path ' + thin + ' d="M18 ' + y + ' L' + x + ' ' + y + ' M' + (x + 6) + ' ' + (y - 4) + ' L' + x + ' ' + y + ' L' + (x + 6) + ' ' + (y + 4) + '"/>';
+    }
+    let marks = '';
+    if (MARKS[place]) marks += '<path ' + hi + ' d="' + MARKS[place] + '"/>';
+    if (place === 'throat') marks += '<circle ' + hi + ' cx="163" cy="132" r="11"/>';
+    if (air === 'light') marks += puff(93, 2);
+    if (air === 'strong') marks += puff(81, -16) + puff(93, -16) + puff(105, -16);
+    if (air === 'tight') marks += '<path ' + hi + ' d="M153 134 L175 134"/>';
+    if (air === 'hiss') marks += '<path ' + thin + ' d="M44 94 q-5 -6 -10 0 t-10 0 t-10 0 t-10 0 M10 90 L4 94 L10 98"/>';
+    if (air === 'breath') marks += '<path ' + thin + ' stroke-dasharray="5 5" d="M163 156 C160 112 120 95 60 94 L6 94"/><path ' + thin + ' d="M12 90 L6 94 L12 98"/>';
+    if (air === 'nose') marks += '<path ' + thin + ' stroke-dasharray="5 5" d="M166 100 C172 70 150 40 110 38 C80 37 54 44 30 58"/><path ' + thin + ' d="M33 51 L28 59 L37 60"/>';
+    const lipFill = shut ? 'var(--accent)' : 'var(--soft)';
+    const toothFill = place === 'teeth' ? 'var(--accent)' : 'var(--panel)';
+    return '<svg class="mouth" viewBox="-24 0 208 192" role="img" aria-label="Side view of the mouth for ' + ch + '">' +
+      '<g fill="none" stroke="var(--dim)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">' +
+      '<path d="M50 14 C40 34 26 52 24 60 C23 66 30 68 38 70"/>' +
+      '<path d="M36 114 C30 126 34 140 48 150 C70 162 100 166 126 168"/>' +
+      '<path d="M54 76 C58 68 64 68 70 64 C84 50 112 46 136 54"/>' +
+      '<path d="' + (air === 'nose' ? 'M136 54 C148 60 156 70 158 86' : 'M136 54 C150 56 164 60 175 68') + '" stroke-width="5"/>' +
+      '<path d="M176 20 L176 172"/>' +
+      '<path fill="var(--soft)" d="' + TONGUES[TONGUES[place] ? place : 'rest'] + '"/>' +
+      '<path fill="' + toothFill + '" d="M48 76 L54 76 L53 92 L49 92 Z"/>' +
+      '<path fill="var(--panel)" d="M49 100 L53 100 L54 114 L48 114 Z"/>' +
+      '<ellipse fill="' + lipFill + '" cx="36" cy="' + (shut ? 86 : 81) + '" rx="9" ry="8"/>' +
+      '<ellipse fill="' + lipFill + '" cx="36" cy="' + (shut ? 100 : 107) + '" rx="9" ry="8"/>' +
+      '</g>' + marks +
+      '<g font-size="10" fill="var(--dim)" text-anchor="middle"><text x="4" y="132">lips</text><text x="106" y="150">tongue</text><text x="163" y="187">throat</text><text x="4" y="50">nose</text></g>' +
+      '<text x="-18" y="34" font-size="30" fill="var(--accent)">' + ch + '</text></svg>';
+  }
+
+  function lipSvg(ch) {
+    const v = LIPS[ch];
+    const pad = v[2] ? 13 : 9;
+    return '<svg class="mouth lips" viewBox="0 0 120 84" role="img" aria-label="Front view of the lips for ' + ch + '">' +
+      '<ellipse cx="60" cy="46" rx="' + (v[0] / 2 + pad) + '" ry="' + (v[1] / 2 + pad) + '" fill="var(--soft)" stroke="var(--dim)" stroke-width="2.5"/>' +
+      '<ellipse cx="60" cy="46" rx="' + (v[0] / 2) + '" ry="' + (v[1] / 2) + '" fill="var(--hole)"/>' +
+      '<text x="4" y="24" font-size="24" fill="var(--accent)">' + ch + '</text></svg>';
+  }
+
+  function mouthPic(ch) {
+    let pic = '';
+    let cap = '';
+    if (keyOf(PLACES, ch)) {
+      pic = sideSvg(ch);
+      cap = PLACES[keyOf(PLACES, ch)][1] + ' ' + AIRS[keyOf(AIRS, ch)][1];
+    } else if (LIPS[ch]) {
+      pic = lipSvg(ch);
+      cap = LIPS[ch][3];
+    } else if (GLIDES[ch]) {
+      pic = '<div class="glide">' + lipSvg(GLIDES[ch][0]) + '<span>then</span>' + lipSvg(GLIDES[ch][1]) + '</div>';
+      cap = 'Start in the shape of ' + GLIDES[ch][0] + ' and slide quickly into ' + GLIDES[ch][1] + '.';
+    } else {
+      return '';
+    }
+    return '<div class="mouthfig' + (GLIDES[ch] ? ' two' : '') + '">' + pic + '<div class="cap">' + esc(cap) + '</div></div>';
+  }
+
+  function mouthPics(text) {
+    const figs = text.split(' ').map(function (ch) { return ch.length === 1 ? mouthPic(ch) : ''; }).join('');
+    return figs ? '<div class="figs">' + figs + '</div>' : '';
   }
 
   function pbox(ch, cls) {
@@ -909,7 +1027,7 @@
     return '<div class="panel"><h2 style="margin-top:0">' + esc(part.h) + '</h2>' +
       part.p.map(function (t) { return '<p>' + esc(t) + '</p>'; }).join('') +
       (part.rows ? part.rows.map(function (r) {
-        return '<div class="line" data-act="say" data-say="' + esc(r[2] || r[0]) + '"><div><div class="ko">' + esc(r[0]) + '</div><div class="dim">' + esc(r[1]) + '</div></div></div>';
+        return '<div class="line" data-act="say" data-say="' + esc(r[2] || r[0]) + '"><div><div class="ko">' + esc(r[0]) + '</div><div class="dim">' + esc(r[1]) + '</div>' + (part.pic ? mouthPics(r[0]) : '') + '</div></div>';
       }).join('') : '') + '</div>';
   }
 
@@ -1508,7 +1626,7 @@
   function primerHtml(s) {
     const rows = s.letters.map(function (it) {
       return '<div class="line" data-act="say" data-say="' + it.say + '"><span class="who big">' + it.ko + '</span><div>' +
-        '<div class="rom">' + esc(it.rom) + '</div><div>' + esc(it.tip) + '</div>' + shapeHtml(it.ko) + '<div class="dim"><b>Mouth:</b> ' + esc(KR.mouth[it.ko] || '') + '</div></div></div>';
+        '<div class="rom">' + esc(it.rom) + '</div><div>' + esc(it.tip) + '</div>' + shapeHtml(it.ko) + '<div class="dim"><b>Mouth:</b> ' + esc(KR.mouth[it.ko] || '') + '</div>' + mouthPics(it.ko) + '</div></div>';
     }).join('');
     return '<div class="panel"><h2 style="margin-top:0">' + esc(s.primer.goal) + '</h2><p>' + esc(s.primer.note) + '</p></div>' +
       '<div class="guide">' + (s.primer.guide || []).map(function (n) { return guidePart(KR.guide[0].parts[n]); }).join('') + '</div>' +

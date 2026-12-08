@@ -6,6 +6,7 @@
   --text: #22201c;
   --dim: #6f6a61;
   --accent: #c2452d;
+  --hole: #3b2a25;
   --on-accent: #ffffff;
   --soft: #f8e6e0;
   --good: #23784a;
@@ -24,6 +25,7 @@
     --text: #ece7df;
     --dim: #a59f95;
     --accent: #f0806a;
+    --hole: #0b0a09;
     --on-accent: #1d110e;
     --soft: #3a2621;
     --good: #62c692;
@@ -42,6 +44,7 @@
   --text: #ece7df;
   --dim: #a59f95;
   --accent: #f0806a;
+  --hole: #0b0a09;
   --on-accent: #1d110e;
   --soft: #3a2621;
   --good: #62c692;
@@ -268,6 +271,18 @@ input.text:focus { outline: 0; border-color: var(--accent); }
 .line .rom { color: var(--accent); font-size: 14px; }
 .line .end { margin-left: auto; align-self: center; }
 .guide .line .ko { font-size: 28px; letter-spacing: 2px; }
+.figs { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; }
+.mouthfig { width: 210px; flex: none; background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px 10px; }
+.mouthfig.two { width: 250px; }
+.mouthfig .mouth { display: block; width: 100%; height: auto; }
+.mouthfig .mouth.lips { width: 130px; margin: 0 auto; }
+.mouthfig .mouth text { font-family: inherit; font-weight: 600; }
+.mouthfig .cap { font-size: 12.5px; line-height: 1.4; color: var(--dim); margin-top: 6px; }
+.glide { display: flex; align-items: center; justify-content: center; gap: 4px; }
+.glide .mouth.lips { width: 100px; margin: 0; }
+.glide span { font-size: 12px; color: var(--dim); }
+.detail .mouthfig { margin-left: auto; width: 240px; }
+.detail .mouthfig.two { width: 260px; }
 .days { display: grid; gap: 6px; }
 .dayrow {
   display: flex;
@@ -471,6 +486,9 @@ mark { background: var(--bad-soft); color: var(--bad); border-radius: 3px; paddi
   .line { flex-wrap: wrap; }
   .line .end { margin-left: 0; width: 100%; }
   .detail { flex-direction: column; text-align: center; }
+  .detail .mouthfig { margin: 0 auto; }
+  .mouthfig { width: 100%; max-width: 230px; }
+  .mouthfig.two, .detail .mouthfig.two { width: 100%; max-width: 260px; }
   .field { flex-wrap: wrap; }
   .deckhead { flex-wrap: wrap; }
   .dayrow { flex-wrap: wrap; gap: 4px 10px; }

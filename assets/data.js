@@ -199,7 +199,8 @@ window.KR = {
             ['Which part of the mouth is ㅁ a picture of?', ['The closed lips', 'The tip of the tongue', 'A tooth', 'The throat'], 0],
             ['ㄴ is a picture of the tongue touching where?', ['Behind the upper teeth', 'The back of the mouth', 'The lips', 'Nothing at all'], 0]
           ],
-          p: ['Each of these is a picture of the part of the mouth that makes the sound. Say each one and notice where the action is.'],
+          pic: true,
+          p: ['Each of these is a picture of the part of the mouth that makes the sound. Say each one and notice where the action is.', 'Each drawing is the inside of the mouth seen from the side, with the face looking left. The coloured part is what the letter draws. Compare it with the letter in the corner.'],
           rows: [
             ['ㄱ', 'The back of the tongue lifted against the roof of the mouth. g', '가'],
             ['ㄴ', 'The tip of the tongue touching behind the upper teeth. n', '나'],
@@ -214,6 +215,7 @@ window.KR = {
             ['What does adding a stroke to a consonant do, as in ㄱ to ㅋ?', ['Makes the sound stronger, with more air', 'Makes it silent', 'Turns it into a vowel', 'Makes it last longer'], 0],
             ['ㄷ and ㅌ are built from which basic shape?', ['ㄴ', 'ㅁ', 'ㅅ', 'ㅇ'], 0]
           ],
+          pic: true,
           p: ['Every other consonant comes from one of those five. Adding a stroke makes the sound stronger, and in modern Korean writing a letter twice makes it tense. Play each row and listen to the same mouth position getting stronger.'],
           rows: [
             ['ㄱ ㅋ ㄲ', 'Back of the tongue: g, then airy k, then tense kk', '가, 카, 까'],
@@ -245,7 +247,12 @@ window.KR = {
             ['Which three strokes are all vowels built from?', ['A standing line, a flat line and a short stroke', 'A circle, a square and a triangle', 'Three dots', 'Two crossed lines and a dot'], 0],
             ['What do two short strokes add to a vowel, as in ㅏ to ㅑ?', ['A y sound in front', 'A w sound in front', 'A longer sound', 'Nothing'], 0]
           ],
-          p: ['A standing line ㅣ for a person, a flat line ㅡ for the earth, and a short stroke that began as a dot for heaven, the sky. Where the short stroke sits tells you the vowel.'],
+          pic: true,
+          p: [
+            'A standing line ㅣ for a person, a flat line ㅡ for the earth, and a short stroke that began as a dot for heaven, the sky. Where the short stroke sits tells you the vowel.',
+            'Unlike the consonants, the vowel strokes are not pictures of the mouth, so do not look for one. They do follow a pattern you can check in a mirror, though. The drawings below show the lips from the front.',
+            'Say ㅡ with your lips flat. Now keep your tongue where it is and round your lips: that is ㅜ. So ㅜ is not a line that means u. It is the flat ㅡ with a stroke added. Every vowel with a stroke on the flat line (ㅗ ㅜ ㅛ ㅠ) is said with rounded lips, and every vowel with a stroke on the standing line (ㅏ ㅓ ㅑ ㅕ) is said with the mouth open and the lips not rounded.'
+          ],
           rows: [
             ['ㅣ ㅡ', 'The two base lines: i and eu', '이, 으'],
             ['ㅏ ㅓ', 'Short stroke to the right is a, to the left is eo', '아, 어'],
