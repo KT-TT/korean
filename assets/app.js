@@ -99,7 +99,7 @@
   let wake = null;
 
   function load() {
-    const base = { cards: {}, hangul: {}, days: {}, fresh: { date: '', count: 0 }, course: {}, settings: { theme: 'system', newPerDay: 10, romMode: 'auto', rate: 0.9, tiles: true, hear: false, decks: {} } };
+    const base = { cards: {}, hangul: {}, days: {}, fresh: { date: '', count: 0 }, course: {}, settings: { theme: 'system', newPerDay: 10, romMode: 'auto', rate: 0.9, tiles: true, hear: false, dayLen: 'long', decks: {} } };
     let out = base;
     try {
       const raw = JSON.parse(localStorage.getItem(KEY) || 'null');
@@ -542,7 +542,16 @@
       '<div class="stat"><b>' + learned + ' / ' + ALL.filter(unlockedCard).length + '</b><span>words learned</span></div>' +
       '<div class="stat"><b>' + known + ' / ' + letters + '</b><span>letters known</span></div>' +
       '</div>' + notice +
-      '<div class="panel"><h2 style="margin-top:0">What to do next</h2>' + next + '</div>';
+      '<div class="panel"><h2 style="margin-top:0">What to do next</h2>' + next + '</div>' +
+      '<div class="panel"><div class="deckhead"><div><b>Two minute warm-up</b><br><span class="dim">Chant the letters with the voice, then answer eight quick questions on the ones you find hardest. Good before a lesson, or on a day when a lesson is too much.</span></div>' +
+      '<button class="btn primary" data-act="warm">Warm up</button></div></div>' +
+      '<div class="panel"><h2 style="margin-top:0">Letters you know</h2><p class="dim">' + known + ' of ' + letters + ' filled in. A letter gets an outline the first time you answer it correctly and fills in after three correct answers. A wrong answer takes one away. Click a letter to hear it.</p>' +
+      KR.hangul.map(function (g) {
+        return '<div class="dim">' + esc(g.name) + '</div><div class="lts">' + g.items.map(function (it) {
+          const n = state.hangul[it[0]] || 0;
+          return '<button class="lt' + (n >= 3 ? ' known' : n >= 1 ? ' part' : '') + '" data-act="say" data-say="' + it[2] + '">' + it[0] + '</button>';
+        }).join('') + '</div>';
+      }).join('') + '</div>';
   }
 
   function hangulView() {
@@ -550,7 +559,7 @@
     if (picked) {
       const it = KR.hangul[picked.g].items[picked.i];
       detail = '<div class="panel detail"><div class="big">' + it[0] + '</div><div><div class="rom" style="font-size:22px;color:var(--accent)">' + esc(it[1]) + '</div>' +
-        '<div>' + glossed(it[3]) + '</div>' + shapeHtml(it[0]) + '<div><b>Mouth:</b> ' + glossed(KR.mouth[it[0]] || '') + '</div><div class="dim">Played as ' + it[2] + '</div>' +
+        '<div>' + glossed(it[3]) + '</div>' + hookHtml(it[0]) + shapeHtml(it[0]) + '<div><b>Mouth:</b> ' + glossed(KR.mouth[it[0]] || '') + '</div><div class="dim">Played as ' + it[2] + '</div>' +
         '<div class="row" style="margin-top:8px"><button class="btn small" data-act="say" data-say="' + it[2] + '">Play again</button></div></div>' + mouthPic(it[0]) + '</div>';
     }
     const groups = KR.hangul.map(function (g, gi) {
@@ -1726,22 +1735,37 @@
     steps.push({ type: 'intro', primer: pr, letters: pr.review ? [] : letters, words: words });
     const ideas = conceptSteps(pr.review ? KR.guide[0].parts : (pr.guide || []).map(function (n) { return KR.guide[0].parts[n]; }));
     (pr.review ? shuffle(ideas).slice(0, 6) : ideas).forEach(function (x) { steps.push(x); });
-    shuffle(letters.slice()).forEach(function (it) { steps.push(mcStep('ko-en', it, all)); });
-    shuffle(clear.slice()).forEach(function (it) { steps.push(mcStep('hear-ko', it, clear)); });
-    shuffle(words.slice()).slice(0, 10).forEach(function (it) { steps.push(mcStep('ko-rom', it, words)); });
-    shuffle(words.slice()).slice(0, 8).forEach(function (it) { steps.push(mcStep('hear-ko', it, words)); });
-    shuffle(words.slice()).slice(0, 5).forEach(function (it) { steps.push(writeStep(it, true)); });
-    shuffle(words.slice()).slice(0, 5).forEach(function (it) { steps.push({ type: 'speak', item: it }); });
+    const sets = pr.sets && !pr.review ? pr.sets : [null];
+    let heardSoFar = [];
+    sets.forEach(function (set, k) {
+      const group = set === null ? letters : letters.filter(function (it) { return set.indexOf(it.ko) >= 0; });
+      if (set !== null) steps.push({ type: 'page', label: 'New letters', go: 'Practise these', body: function () { return groupHtml(group, k, sets.length); } });
+      heardSoFar = heardSoFar.concat(group.filter(function (it) { return clear.indexOf(it) >= 0; }));
+      const ears = heardSoFar.length >= 3 ? heardSoFar.slice() : clear;
+      shuffle(group.slice()).forEach(function (it) { steps.push(mcStep('ko-en', it, all)); });
+      const hear = shuffle(group.filter(function (it) { return clear.indexOf(it) >= 0; }));
+      hear.slice(0, cut(hear.length)).forEach(function (it) { steps.push(mcStep('hear-ko', it, ears)); });
+    });
+    if (sets.length > 1 && state.settings.dayLen !== 'short') {
+      shuffle(letters.slice()).slice(0, 6).forEach(function (it) {
+        const q = mcStep('ko-en', it, all);
+        q.label = 'All of today\'s letters, mixed';
+        steps.push(q);
+      });
+    }
+    shuffle(words.slice()).slice(0, cut(10)).forEach(function (it) { steps.push(mcStep('ko-rom', it, words)); });
+    shuffle(words.slice()).slice(0, cut(8)).forEach(function (it) { steps.push(mcStep('hear-ko', it, words)); });
+    shuffle(words.slice()).slice(0, cut(5)).forEach(function (it) { steps.push(writeStep(it, true)); });
+    shuffle(words.slice()).slice(0, cut(5)).forEach(function (it) { steps.push({ type: 'speak', item: it }); });
   }
 
   function primerHtml(s) {
     const rows = s.letters.map(function (it) {
-      return '<div class="line" data-act="say" data-say="' + it.say + '"><span class="who big">' + it.ko + '</span><div>' +
-        '<div class="rom">' + esc(it.rom) + '</div><div>' + glossed(it.tip) + '</div>' + shapeHtml(it.ko) + '<div class="dim"><b>Mouth:</b> ' + glossed(KR.mouth[it.ko] || '') + '</div>' + mouthPics(it.ko) + '</div></div>';
+      return '<button class="cell" data-act="say" data-say="' + it.say + '"><span class="ko">' + it.ko + '</span><span class="rom">' + esc(it.rom) + '</span></button>';
     }).join('');
     return '<div class="panel"><h2 style="margin-top:0">' + glossed(s.primer.goal) + '</h2><p>' + glossed(s.primer.note) + '</p></div>' +
       '<div class="guide">' + (s.primer.guide || []).map(function (n) { return guidePart(KR.guide[0].parts[n]); }).join('') + '</div>' +
-      (rows ? '<div class="panel"><h2 style="margin-top:0">New letters</h2><p class="dim">Click a letter to hear it. Say it aloud each time.</p>' + rows + '</div>' : '') +
+      (rows ? '<div class="panel"><h2 style="margin-top:0">Today\'s letters</h2><p class="dim">This is everything for today. Click one to hear it. You will not get them all at once: they come a few at a time, each small group with its own practice.</p><div class="grid">' + rows + '</div></div>' : '') +
       '<div class="panel"><h2 style="margin-top:0">Words to read</h2><p class="dim">Click a word to hear it.</p>' + itemTable(s.words) + '</div>' +
       paperTip('d:' + course.day.lesson, 'Writing by hand makes the shapes stick far better than tapping. Write each new letter and word five times on paper, saying it aloud as you go. Any paper works, or print the practice sheet.');
   }
@@ -1814,6 +1838,60 @@
     return out;
   }
 
+  function cut(n) {
+    return state.settings.dayLen === 'short' ? Math.ceil(n / 2) : n;
+  }
+
+  function weakFirst(list) {
+    return shuffle(list.slice()).sort(function (a, b) {
+      return (state.hangul[a.key] || 0) - (state.hangul[b.key] || 0);
+    });
+  }
+
+  function hookHtml(ch) {
+    return KR.hooks[ch] ? '<div class="dim"><b>Memory hook:</b> ' + glossed(KR.hooks[ch]) + '</div>' : '';
+  }
+
+  function letterRow(it) {
+    return '<div class="line" data-act="say" data-say="' + it.say + '"><span class="who big">' + it.ko + '</span><div>' +
+      '<div class="rom">' + esc(it.rom) + '</div><div>' + glossed(it.tip) + '</div>' + hookHtml(it.ko) + shapeHtml(it.ko) +
+      '<div class="dim"><b>Mouth:</b> ' + glossed(KR.mouth[it.ko] || '') + '</div>' + mouthPics(it.ko) + '</div></div>';
+  }
+
+  function groupHtml(group, k, n) {
+    return '<div class="panel"><h2 style="margin-top:0">New letters, group ' + (k + 1) + ' of ' + n + '</h2>' +
+      '<p class="dim">Only these for now. Click each one, say it aloud, and read its memory hook. Questions on just these letters come next.</p>' +
+      group.map(letterRow).join('') + '</div>';
+  }
+
+  function warmHtml() {
+    return '<div class="panel"><h2 style="margin-top:0">Chant first</h2><p>Play each row and say it aloud with the voice. Then answer a few questions on the letters you find hardest. The whole thing takes about two minutes.</p></div>' +
+      '<div class="guide">' + guidePart(KR.guide[2].parts[0]) + guidePart(KR.guide[2].parts[1]) + '</div>';
+  }
+
+  function startWarm() {
+    let seen = '';
+    KR.primer.forEach(function (pr, k) {
+      if (!k || state.course.done['h' + (k + 1)]) seen += pr.letters;
+    });
+    const pool = letterItems(seen);
+    const clear = pool.filter(function (it) { return 'ㅇㅐㅔㅒㅖㅙㅚㅞ'.indexOf(it.ko) < 0; });
+    const steps = [{ type: 'page', label: 'Chant', go: 'Start the letters', body: warmHtml }];
+    weakFirst(pool).slice(0, 5).forEach(function (it) { steps.push(mcStep('ko-en', it, letterItems(null))); });
+    weakFirst(clear).slice(0, 3).forEach(function (it) { steps.push(mcStep('hear-ko', it, clear)); });
+    course = { n: -1, home: true, day: { id: 'warmup', type: 'workbook', title: 'Two minute warm-up' }, steps: steps, i: 0, right: 0, total: 0, missed: [], wrong: [], test: false, finished: false };
+    view = 'course';
+    enter();
+    window.scrollTo(0, 0);
+  }
+
+  function tonightHtml() {
+    const t = KR.tonight[course.n % KR.tonight.length];
+    return '<div class="panel"><h2 style="margin-top:0">Say this tonight</h2><p class="dim">One real phrase to say to a real person today. Click it to hear it, say it three times, then use it.</p>' +
+      '<div class="line" data-act="say" data-say="' + esc(t[0]) + '"><div><div class="ko">' + esc(t[0]) + '</div>' + sayHtml(t[0], romOf(t[0])) + meansHtml(t[1], '') +
+      '<div class="dim">' + esc(t[2]) + '</div></div><span class="end">' + breakBtn(t[0]) + '</span></div></div>';
+  }
+
   function refreshSteps(n, steps) {
     let p = n - 1;
     while (p >= 0 && !dayPool(DAYS[p]).length) p--;
@@ -1827,14 +1905,12 @@
       let seen = '';
       for (let k = 0; k <= prev.lesson; k++) seen += KR.primer[k].letters;
       letters = letterItems(KR.primer[prev.lesson].letters);
-      shuffle(letterItems(seen)).sort(function (a, b) {
-        return (state.hangul[a.key] || 0) - (state.hangul[b.key] || 0);
-      }).slice(0, 6).forEach(function (it) { qs.push(mcStep('ko-en', it, letterItems(null))); });
-      shuffle(pool.slice()).slice(0, 3).forEach(function (it) { qs.push(mcStep('ko-rom', it, pool)); });
+      weakFirst(letterItems(seen)).slice(0, cut(6)).forEach(function (it) { qs.push(mcStep('ko-en', it, letterItems(null))); });
+      shuffle(pool.slice()).slice(0, cut(3)).forEach(function (it) { qs.push(mcStep('ko-rom', it, pool)); });
     } else {
-      const pick = byMiss(pool).slice(0, 6);
+      const pick = byMiss(pool).slice(0, cut(6));
       if (prev.type !== 'lesson') words = pick;
-      pick.forEach(function (it, k) { qs.push(mcStep(k < 3 ? 'ko-en' : 'listen', it, pool)); });
+      pick.forEach(function (it, k) { qs.push(mcStep(k < pick.length / 2 ? 'ko-en' : 'listen', it, pool)); });
     }
     steps.push({ type: 'refresh', prev: prev, at: p, letters: letters, words: words });
     qs.forEach(function (q) {
@@ -1891,10 +1967,10 @@
       const l = KR.course[day.week].lessons[day.lesson];
       const wide = weekItems(day.week);
       steps.push({ type: 'intro', lesson: l });
-      shuffle(pool.slice()).forEach(function (it) { steps.push(mcStep('ko-en', it, wide)); });
-      shuffle(pool.slice()).slice(0, 6).forEach(function (it) { steps.push(mcStep('listen', it, wide)); });
-      shuffle(pool.slice()).slice(0, 7).forEach(function (it, k) { steps.push(writeStep(it, k >= 4)); });
-      lineItems(l).forEach(function (it) { steps.push({ type: 'speak', item: it }); });
+      shuffle(pool.slice()).slice(0, cut(pool.length)).forEach(function (it) { steps.push(mcStep('ko-en', it, wide)); });
+      shuffle(pool.slice()).slice(0, cut(6)).forEach(function (it) { steps.push(mcStep('listen', it, wide)); });
+      shuffle(pool.slice()).slice(0, cut(7)).forEach(function (it, k) { steps.push(writeStep(it, k >= cut(4))); });
+      lineItems(l).slice(0, cut(lineItems(l).length)).forEach(function (it) { steps.push({ type: 'speak', item: it }); });
       l.lines.forEach(function (x, k) {
         if (x[0] === 'B') steps.push(sayStep({ ko: x[1], rom: x[2], en: x[3] }, l.lines, k));
       });
@@ -1997,7 +2073,7 @@
       window.scrollTo(0, 0);
       return;
     }
-    if (!course.fix) {
+    if (!course.fix && !course.home) {
       const prev = state.course.done[course.day.id];
       const now = { score: course.right, total: course.total, date: today() };
       if (!prev || !prev.total || now.score * prev.total >= prev.score * now.total) state.course.done[course.day.id] = now;
@@ -2128,6 +2204,7 @@
   function stepLabel(s) {
     if (s.label) return s.label;
     if (s.type === 'refresh') return 'Refresher';
+    if (s.type === 'page') return s.label;
     if (s.type === 'intro') return s.basics ? 'How Korean works' : s.primer ? 'New letters' : 'Conversation';
     if (s.type === 'recap') return 'Recap';
     if (s.type === 'match') return 'Matching';
@@ -2200,6 +2277,7 @@
       prompt = '<div class="' + koClass(s.item.ko) + '">' + esc(s.item.ko) + '</div>';
     }
     if (done && !s.free) prompt += noteHtml(s.item);
+    if (done && course.result === false && s.item.key) prompt += hookHtml(s.item.key);
     if (done && s.why) prompt += '<div class="dim">' + esc(s.why) + '</div>';
     const opts = s.opts.map(function (o, n) {
       let cls = 'opt';
@@ -2258,7 +2336,7 @@
     const missed = uniq(course.missed);
     const wb = course.day.type === 'workbook';
     const left = course.wrong.length;
-    let text = wb ? 'Worksheet complete.' : 'Day complete.';
+    let text = course.home ? 'Warm-up complete.' : wb ? 'Worksheet complete.' : 'Day complete.';
     if (course.test) text = pct >= 80 ? 'Passed. Well done.' : 'Below the 80 percent pass mark. Look over the phrases below and take it again when you are ready.';
     let fix = '';
     if (left) {
@@ -2272,10 +2350,11 @@
     }
     return '<div class="card"><div class="ko">' + course.right + ' / ' + course.total + '</div><div class="en">' + pct + '%</div><div class="dim">' + text + '</div>' +
       (daily ? '<div class="dim">Today\'s session: ' + minutes() + ' minutes.</div>' : '') + fix +
-      '<div class="row center"><button class="btn' + (left ? '' : ' primary') + '" data-act="cback">' + (wb ? 'Back to the workbook' : 'Back to course') + '</button>' +
-      (wb ? '<button class="btn" data-act="wbook" data-k="' + course.wb + '">Another sheet</button>' : '<button class="btn" data-act="cday" data-n="' + course.n + '">Do it again</button>') + '</div></div>' +
+      '<div class="row center"><button class="btn' + (left ? '' : ' primary') + '" data-act="cback">' + (course.home ? 'Back to home' : wb ? 'Back to the workbook' : 'Back to course') + '</button>' +
+      (course.home ? '<button class="btn" data-act="warm">Again</button>' : wb ? '<button class="btn" data-act="wbook" data-k="' + course.wb + '">Another sheet</button>' : '<button class="btn" data-act="cday" data-n="' + course.n + '">Do it again</button>') + '</div></div>' +
       (course.day.type === 'hangul' ? paperTip('d:' + course.day.lesson, 'Finish by writing today\'s letters and words by hand, saying each one aloud.') : '') +
       (course.day.type === 'lesson' ? paperTip('l:' + course.day.week + ':' + course.day.lesson, 'Finish by writing today\'s phrases by hand, saying each one aloud.') : '') +
+      (course.n >= 0 ? tonightHtml() : '') +
       (missed.length ? '<div class="panel"><h2 style="margin-top:0">Missed this time</h2>' + itemTable(missed) + '</div>' : '');
   }
 
@@ -2288,7 +2367,11 @@
     } else {
       next = '<h2 style="margin-top:0">Day ' + (cur + 1) + ': ' + esc(DAYS[cur].title) + '</h2><p>' + KINDS[DAYS[cur].type] + '</p>' +
         '<div class="row"><button class="btn primary" data-act="cday" data-n="' + cur + '">Start day ' + (cur + 1) + '</button>' +
-        (DAYS[cur].type === 'hangul' ? '<button class="btn" data-act="hskip">I can already read Hangul, skip this week</button>' : '') + '</div>';
+        (DAYS[cur].type === 'hangul' ? '<button class="btn" data-act="hskip">I can already read Hangul, skip this week</button>' : '') + '</div>' +
+        '<div class="row" style="margin-top:12px"><span class="dim">Day length</span>' +
+        [['long', 'Long'], ['short', 'Short']].map(function (m) {
+          return '<button class="btn small' + (state.settings.dayLen === m[0] ? ' on' : '') + '" data-act="dlen" data-v="' + m[0] + '">' + m[1] + '</button>';
+        }).join('') + '<span class="dim">' + (state.settings.dayLen === 'short' ? 'Everything new, with fewer practice questions. Good for a tired day.' : 'The full day.') + '</span></div>';
     }
     let list = '';
     DAYS.forEach(function (d, i) {
@@ -2317,7 +2400,7 @@
 
   function courseView() {
     if (!course) return courseHome();
-    const head = '<h1>' + (course.day.type === 'workbook' ? 'Workbook' : 'Day ' + (course.n + 1)) + ': ' + esc(course.day.title) + '</h1>';
+    const head = '<h1>' + (course.home ? '' : (course.day.type === 'workbook' ? 'Workbook' : 'Day ' + (course.n + 1)) + ': ') + esc(course.day.title) + '</h1>';
     if (course.finished) return head + resultHtml();
     const s = course.steps[course.i];
     const done = course.result !== null;
@@ -2325,7 +2408,10 @@
     const next = '<button class="btn primary" data-act="cnext">Next <kbd>Enter</kbd></button>';
     let body;
     let buttons;
-    if (s.type === 'refresh') {
+    if (s.type === 'page') {
+      body = s.body();
+      buttons = '<button class="btn primary" data-act="cnext">' + s.go + ' <kbd>Enter</kbd></button>';
+    } else if (s.type === 'refresh') {
       body = refreshHtml(s);
       buttons = '<button class="btn primary" data-act="cnext">Start the refresher <kbd>Enter</kbd></button>';
     } else if (s.type === 'intro') {
@@ -2817,6 +2903,10 @@
       [['system', 'System'], ['light', 'Light'], ['dark', 'Dark']].map(function (m) {
         return '<option value="' + m[0] + '"' + (state.settings.theme === m[0] ? ' selected' : '') + '>' + m[1] + '</option>';
       }).join('') + '</select></div>' +
+      '<div class="field"><span>Day length<br><span class="dim">Long is the full day. Short keeps every new letter and phrase but asks fewer practice questions: about a third fewer on letter days and about half on conversation days.</span></span><select data-set="dayLen">' +
+      [['long', 'Long'], ['short', 'Short']].map(function (m) {
+        return '<option value="' + m[0] + '"' + (state.settings.dayLen === m[0] ? ' selected' : '') + '>' + m[1] + '</option>';
+      }).join('') + '</select></div>' +
       '<div class="field"><span>New words per day</span><input type="number" min="0" max="50" data-set="newPerDay" value="' + state.settings.newPerDay + '"></div>' +
       '<div class="field"><span>Romanization<br><span class="dim">Automatic hides it once you pass the week 1 test. You can still reveal it on any card.</span></span><select data-set="romMode">' +
       [['auto', 'Automatic'], ['always', 'Always show'], ['never', 'Always hide']].map(function (m) {
@@ -2941,6 +3031,12 @@
       case 'cday': startDay(Number(d.n)); break;
       case 'cnext': advance(); break;
       case 'cfix': fixMistakes(); break;
+      case 'warm': startWarm(); break;
+      case 'dlen':
+        state.settings.dayLen = d.v;
+        save();
+        render();
+        break;
       case 'cplay':
         course.steps[course.i].lesson.lines.forEach(function (x, i) { speak(x[1], i > 0); });
         break;
@@ -2969,7 +3065,7 @@
       case 'cback':
         if (d.act === 'cback') daily = null;
         clearRec();
-        d.back = course && course.day.type === 'workbook' ? 'workbook' : 'course';
+        d.back = course && course.home ? 'home' : course && course.day.type === 'workbook' ? 'workbook' : 'course';
         course = null;
         go(d.back);
         break;
@@ -3096,6 +3192,7 @@
       applyTheme();
     }
     if (k === 'tiles') state.settings.tiles = el.checked;
+    if (k === 'dayLen') state.settings.dayLen = el.value;
     if (k === 'rate') state.settings.rate = Number(el.value);
     if (k === 'newPerDay') state.settings.newPerDay = Math.max(0, Math.min(50, Math.floor(Number(el.value) || 0)));
     save();
@@ -3133,7 +3230,7 @@
         }
       } else if (s.type === 'speak') {
         if (e.key === '1' || e.key === '2') rate(e.key === '2');
-      } else if (e.key === 'Enter' && (done || s.type === 'intro' || s.type === 'refresh' || s.type === 'recap' || s.type === 'hear')) {
+      } else if (e.key === 'Enter' && (done || s.type === 'intro' || s.type === 'page' || s.type === 'refresh' || s.type === 'recap' || s.type === 'hear')) {
         e.preventDefault();
         advance();
       }

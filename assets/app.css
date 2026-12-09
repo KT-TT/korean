@@ -169,6 +169,10 @@ p { margin: 6px 0 12px; }
 .cell.known { border-bottom: 3px solid var(--good); }
 .cell .ko { display: block; font-size: 32px; line-height: 1.2; }
 .cell .rom { color: var(--dim); font-size: 13px; }
+.lts { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 14px; }
+.lt { width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; border: 1px solid var(--line); border-radius: 8px; background: none; color: var(--dim); font: inherit; font-size: 20px; cursor: pointer; }
+.lt.part { border-color: var(--accent); color: var(--text); }
+.lt.known { background: var(--good-soft); border-color: var(--good); color: var(--good); }
 .detail { display: flex; gap: 22px; align-items: center; }
 .detail .big { font-size: 72px; line-height: 1; min-width: 90px; text-align: center; color: var(--accent); }
 .card {
