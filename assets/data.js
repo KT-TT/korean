@@ -462,6 +462,129 @@ window.KR = {
           ]
         }
       ]
+    },
+    {
+      title: 'How Korean children learn it',
+      parts: [
+        {
+          h: 'The 가나다 chant',
+          p: ['English speaking children sing A, B, C. Korean children chant 가, 나, 다: the fourteen basic consonants in dictionary order, each one said with the vowel ㅏ. Koreans even call alphabetical order 가나다 order.', 'Play each row and chant along in the same rhythm, then try the whole line. Once a day is enough. When it runs by itself you will never again wonder what sound a consonant makes: start the chant and you arrive at it.'],
+          rows: [
+            ['가 나 다 라', 'ㄱ ㄴ ㄷ ㄹ, each with ㅏ', '가, 나, 다, 라'],
+            ['마 바 사', 'ㅁ ㅂ ㅅ, each with ㅏ', '마, 바, 사'],
+            ['아 자 차 카', 'ㅇ ㅈ ㅊ ㅋ, each with ㅏ. ㅇ is silent here.', '아, 자, 차, 카'],
+            ['타 파 하', 'ㅌ ㅍ ㅎ, each with ㅏ', '타, 파, 하'],
+            ['가나다라 마바사 아자차카 타파하', 'The whole chant in one go.', '가나다라, 마바사, 아자차카, 타파하']
+          ]
+        },
+        {
+          h: 'The vowel chant',
+          p: ['The ten basic vowels have a chant too. They go in pairs: a plain vowel, then the same vowel with a y sound in front. Each one is written with the silent ㅇ, because a block cannot start with a vowel.'],
+          rows: [
+            ['아 야 어 여', 'ㅏ ㅑ ㅓ ㅕ', '아, 야, 어, 여'],
+            ['오 요 우 유', 'ㅗ ㅛ ㅜ ㅠ', '오, 요, 우, 유'],
+            ['으 이', 'ㅡ ㅣ', '으, 이'],
+            ['아야어여 오요우유 으이', 'All ten in one go.', '아야어여, 오요우유, 으이']
+          ]
+        },
+        {
+          h: 'Reading along a row: 가 갸 거 겨',
+          p: ['Korean classrooms have a chart on the wall with the consonants down the side and the vowels along the top, showing every block you can build from them. Children read it one row at a time, keeping the consonant and changing only the vowel.', 'It is the quickest way to stop decoding letter by letter and start seeing whole blocks. Read a row aloud before you play it, then check yourself. The Builder page lets you make any other row.'],
+          rows: [
+            ['가 갸 거 겨 고 교 구 규 그 기', 'ㄱ with each of the ten basic vowels.', '가, 갸, 거, 겨, 고, 교, 구, 규, 그, 기'],
+            ['나 냐 너 녀 노 뇨 누 뉴 느 니', 'ㄴ with each of the ten basic vowels.', '나, 냐, 너, 녀, 노, 뇨, 누, 뉴, 느, 니'],
+            ['마 먀 머 며 모 묘 무 뮤 므 미', 'ㅁ with each of the ten basic vowels.', '마, 먀, 머, 며, 모, 묘, 무, 뮤, 므, 미'],
+            ['사 샤 서 셔 소 쇼 수 슈 스 시', 'ㅅ with each of the ten basic vowels.', '사, 샤, 서, 셔, 소, 쇼, 수, 슈, 스, 시']
+          ]
+        },
+        {
+          h: 'One word for every letter',
+          p: ['Alphabet posters for children put each consonant next to a picture of something that begins with it. This set uses only simple blocks with no final consonant, so you can read all of it after Hangul day 3.', 'Say the letter sound, then the word, and picture the thing itself rather than the English word. A sound tied to a picture is much harder to forget than a sound on its own.'],
+          rows: [
+            ['ㄱ 거미', 'Spider', '거미'],
+            ['ㄴ 나비', 'Butterfly', '나비'],
+            ['ㄷ 다리', 'Leg', '다리'],
+            ['ㄹ 라디오', 'Radio', '라디오'],
+            ['ㅁ 모자', 'Hat', '모자'],
+            ['ㅂ 바나나', 'Banana', '바나나'],
+            ['ㅅ 사자', 'Lion', '사자'],
+            ['ㅇ 오리', 'Duck', '오리'],
+            ['ㅈ 자두', 'Plum', '자두'],
+            ['ㅊ 치마', 'Skirt', '치마'],
+            ['ㅋ 쿠키', 'Cookie', '쿠키'],
+            ['ㅌ 토마토', 'Tomato', '토마토'],
+            ['ㅍ 포도', 'Grapes', '포도'],
+            ['ㅎ 하마', 'Hippo', '하마']
+          ]
+        },
+        {
+          h: 'Every letter has a name',
+          p: ['Children also learn what each consonant is called. The name has the letter at both ends: 니은 begins with ㄴ and ends with ㄴ, so it teaches the sound at the start of a block and the sound at the bottom of one. Three names are irregular: 기역, 디귿 and 시옷.', 'You do not need the names to read, so leave these until the letters themselves feel easy. They are useful for spelling a word aloud. A vowel is simply called by its sound: ㅏ is 아.'],
+          rows: [
+            ['ㄱ 기역', 'Irregular name.', '기역'],
+            ['ㄴ 니은', 'ㄴ at both ends.', '니은'],
+            ['ㄷ 디귿', 'Irregular name.', '디귿'],
+            ['ㄹ 리을', 'ㄹ at both ends.', '리을'],
+            ['ㅁ 미음', 'ㅁ at both ends.', '미음'],
+            ['ㅂ 비읍', 'ㅂ at both ends.', '비읍'],
+            ['ㅅ 시옷', 'Irregular name.', '시옷'],
+            ['ㅇ 이응', 'Silent at the start, ng at the end.', '이응'],
+            ['ㅈ 지읒', 'ㅈ at both ends. At the end it sounds like t.', '지읒'],
+            ['ㅊ 치읓', 'ㅊ at both ends. At the end it sounds like t.', '치읓'],
+            ['ㅋ 키읔', 'ㅋ at both ends. At the end it sounds like k.', '키읔'],
+            ['ㅌ 티읕', 'ㅌ at both ends. At the end it sounds like t.', '티읕'],
+            ['ㅍ 피읖', 'ㅍ at both ends. At the end it sounds like p.', '피읖'],
+            ['ㅎ 히읗', 'ㅎ at both ends. At the end it sounds like t.', '히읗']
+          ]
+        },
+        {
+          h: 'First words',
+          p: ['These are among the first words a Korean child says and hears. They are short, they come up every day, and you can use them at home straight away. Say them to a person, not to the screen.'],
+          rows: [
+            ['엄마', 'Mum'],
+            ['아빠', 'Dad'],
+            ['아기', 'Baby'],
+            ['물', 'Water'],
+            ['밥', 'Rice, or a meal'],
+            ['우유', 'Milk'],
+            ['네', 'Yes'],
+            ['아니요', 'No'],
+            ['주세요', 'Please give me'],
+            ['물 주세요', 'Water, please.']
+          ]
+        },
+        {
+          h: 'Animal sounds',
+          p: ['Small children learn the animals through the noises they make, and Korean animals do not say what English ones say. Most of the sounds are doubled, so they are easy to remember and good practice for the tense double consonants.', 'Guess the animal from the sound before you read the answer.'],
+          rows: [
+            ['멍멍', 'A dog: woof woof'],
+            ['야옹', 'A cat: miaow'],
+            ['꿀꿀', 'A pig: oink oink'],
+            ['음매', 'A cow: moo'],
+            ['꽥꽥', 'A duck: quack quack'],
+            ['꼬끼오', 'A rooster: cock-a-doodle-doo'],
+            ['개굴개굴', 'A frog: ribbit ribbit'],
+            ['짹짹', 'A small bird: tweet tweet'],
+            ['어흥', 'A tiger: roar']
+          ]
+        },
+        {
+          h: 'Head, shoulders, knees and feet',
+          p: ['Korean children sing the parts of the body to the tune of "Head, Shoulders, Knees and Toes", touching each part as they name it. Do the same. Moving while you speak gives your memory something more than the page to hold on to.'],
+          rows: [
+            ['머리 어깨 무릎 발', 'Head, shoulders, knees, feet. Touch each one as you say it.', '머리, 어깨, 무릎, 발'],
+            ['눈 코 입 귀', 'Eyes, nose, mouth, ears.', '눈, 코, 입, 귀'],
+            ['머리', 'Head'],
+            ['어깨', 'Shoulder'],
+            ['무릎', 'Knee'],
+            ['발', 'Foot'],
+            ['눈', 'Eye'],
+            ['코', 'Nose'],
+            ['입', 'Mouth'],
+            ['귀', 'Ear']
+          ]
+        }
+      ]
     }
   ],
   verbRules: {
@@ -6157,6 +6280,211 @@ window.KR = {
           ],
           talk: 'Retell the story. Then say in one sentence what the story teaches.',
           starters: [['옛날에 착한 나무꾼이 ...', 'Once upon a time a kind woodcutter ...'], ['그때 ...', 'Just then ...'], ['나무꾼은 정직했어요. 그래서 ...', 'The woodcutter was honest. So ...']]
+        },
+        {
+          id: 'r13',
+          title: 'The enormous turnip',
+          ko: '커다란 순무',
+          kind: 'Folktale',
+          note: 'A Russian folktale that Korean children know from picture books. The same sentence pattern comes round again and again with one new word each time, which is how stories for small children are built. 가 marks who does the calling and 를 marks who is called. 영차 is what people shout when they pull together.',
+          lines: [
+            ['', '옛날에 할아버지가 순무 씨를 심었어요.', 'Once upon a time a grandfather planted a turnip seed.'],
+            ['', '순무는 아주 커졌어요.', 'The turnip grew very big.'],
+            ['', '할아버지가 순무를 잡아당겼어요.', 'The grandfather pulled the turnip.'],
+            ['', '하지만 순무는 안 뽑혔어요.', 'But the turnip did not come out.'],
+            ['', '할아버지가 할머니를 불렀어요.', 'The grandfather called the grandmother.'],
+            ['', '둘이 같이 잡아당겼어요.', 'The two of them pulled together.'],
+            ['', '그래도 순무는 안 뽑혔어요.', 'Even so, the turnip did not come out.'],
+            ['', '할머니가 손녀를 불렀어요.', 'The grandmother called the granddaughter.'],
+            ['', '손녀가 강아지를 불렀어요.', 'The granddaughter called the puppy.'],
+            ['', '강아지가 고양이를 불렀어요.', 'The puppy called the cat.'],
+            ['', '고양이가 쥐를 불렀어요.', 'The cat called the mouse.'],
+            ['', '모두 같이 잡아당겼어요. "영차, 영차!"', 'They all pulled together. "Heave-ho, heave-ho!"'],
+            ['', '드디어 순무가 쑥 뽑혔어요.', 'At last the turnip popped out.'],
+            ['', '모두 순무를 맛있게 먹었어요.', 'They all enjoyed eating the turnip.']
+          ],
+          words: [
+            ['할아버지', 'harabeoji', 'Grandfather'],
+            ['할머니', 'halmeoni', 'Grandmother'],
+            ['순무', 'sunmu', 'Turnip'],
+            ['씨', 'ssi', 'Seed'],
+            ['심었어요', 'simeosseoyo', 'Planted'],
+            ['잡아당겼어요', 'jabadanggyeosseoyo', 'Pulled'],
+            ['뽑혔어요', 'ppopyeosseoyo', 'Came out / was pulled out'],
+            ['불렀어요', 'bulleosseoyo', 'Called'],
+            ['손녀', 'sonnyeo', 'Granddaughter'],
+            ['강아지', 'gangaji', 'Puppy'],
+            ['쥐', 'jwi', 'Mouse'],
+            ['모두', 'modu', 'Everyone / all'],
+            ['같이', 'gachi', 'Together'],
+            ['드디어', 'deudieo', 'At last']
+          ],
+          quiz: [
+            ['Who planted the turnip?', ['The grandfather', 'The grandmother', 'The granddaughter', 'The mouse'], 0],
+            ['Who did the cat call?', ['The puppy', 'The grandmother', 'The mouse', 'Nobody'], 2],
+            ['What happened at the end?', ['The turnip stayed in the ground', 'They all pulled it out and ate it', 'The mouse ate it alone', 'They sold it'], 1]
+          ],
+          ask: [
+            ['누가 순무 씨를 심었어요?', '할아버지가 심었어요.', 'Who planted the turnip seed?'],
+            ['할머니는 누구를 불렀어요?', '손녀를 불렀어요.', 'Who did the grandmother call?'],
+            ['고양이는 누구를 불렀어요?', '쥐를 불렀어요.', 'Who did the cat call?']
+          ],
+          talk: 'Retell the story from memory. The pattern repeats, so keep going down the line: who called whom, until the turnip comes out.',
+          starters: [['옛날에 할아버지가 ...', 'Once upon a time a grandfather ...'], ['... 가 ... 를 불렀어요.', '... called ...'], ['드디어 ...', 'At last ...']]
+        },
+        {
+          id: 'r14',
+          title: 'The ant and the grasshopper',
+          ko: '개미와 베짱이',
+          kind: 'Fable',
+          note: 'One of Aesop\'s fables. The insects speak casually to each other inside the quotation marks, without 요. 야 after a name is how you call to a friend or a child: 개미야 is "hey, Ant". 놀자 means "let us play".',
+          lines: [
+            ['', '여름이었어요.', 'It was summer.'],
+            ['', '날씨가 아주 더웠어요.', 'The weather was very hot.'],
+            ['', '개미는 매일 열심히 일했어요.', 'The ant worked hard every day.'],
+            ['', '베짱이는 매일 노래만 불렀어요.', 'The grasshopper only sang songs every day.'],
+            ['', '베짱이가 말했어요. "개미야, 같이 놀자!"', 'The grasshopper said, "Ant, let us play together!"'],
+            ['', '개미가 대답했어요. "안 돼. 겨울 음식을 모아야 해."', 'The ant answered, "No. I have to gather food for the winter."'],
+            ['', '베짱이는 웃었어요.', 'The grasshopper laughed.'],
+            ['', '겨울이 왔어요.', 'Winter came.'],
+            ['', '눈이 많이 왔어요.', 'It snowed a lot.'],
+            ['', '개미의 집에는 음식이 많았어요.', 'There was plenty of food in the ant\'s house.'],
+            ['', '하지만 베짱이는 음식이 없었어요.', 'But the grasshopper had no food.'],
+            ['', '베짱이는 춥고 배가 고팠어요.', 'The grasshopper was cold and hungry.'],
+            ['', '베짱이가 개미의 집에 갔어요.', 'The grasshopper went to the ant\'s house.'],
+            ['', '개미는 베짱이에게 음식을 주었어요.', 'The ant gave the grasshopper some food.'],
+            ['', '베짱이가 말했어요. "고마워. 이제 나도 열심히 일할게."', 'The grasshopper said, "Thank you. From now on I will work hard too."']
+          ],
+          words: [
+            ['개미', 'gaemi', 'Ant'],
+            ['베짱이', 'bejjangi', 'Grasshopper'],
+            ['여름', 'yeoreum', 'Summer'],
+            ['겨울', 'gyeoul', 'Winter'],
+            ['매일', 'maeil', 'Every day'],
+            ['열심히', 'yeolsimhi', 'Hard / diligently'],
+            ['일했어요', 'ilhaesseoyo', 'Worked'],
+            ['노래', 'norae', 'Song'],
+            ['놀자', 'nolja', 'Let us play'],
+            ['모아야 해', 'moaya hae', 'Have to gather'],
+            ['웃었어요', 'useosseoyo', 'Laughed'],
+            ['눈', 'nun', 'Snow'],
+            ['배가 고팠어요', 'baega gopasseoyo', 'Was hungry'],
+            ['주었어요', 'jueosseoyo', 'Gave']
+          ],
+          quiz: [
+            ['What did the grasshopper do all summer?', ['Worked hard', 'Sang songs', 'Slept', 'Gathered food'], 1],
+            ['Why did the ant refuse to play?', ['It was too hot', 'It did not like the grasshopper', 'It was tired', 'It had to gather food for the winter'], 3],
+            ['What did the ant do in the winter?', ['Gave the grasshopper food', 'Sent the grasshopper away', 'Sang songs', 'Moved house'], 0]
+          ],
+          ask: [
+            ['개미는 여름에 뭐 했어요?', '열심히 일했어요.', 'What did the ant do in the summer?'],
+            ['베짱이는 여름에 뭐 했어요?', '노래만 불렀어요.', 'What did the grasshopper do in the summer?'],
+            ['겨울에 누가 배가 고팠어요?', '베짱이가 배가 고팠어요.', 'Who was hungry in the winter?']
+          ],
+          talk: 'Retell the story in two halves: what each one did in the summer, then what happened in the winter. Then say which one you are more like.',
+          starters: [['여름에 개미는 ...', 'In the summer the ant ...'], ['하지만 베짱이는 ...', 'But the grasshopper ...'], ['겨울이 왔어요. 그래서 ...', 'Winter came. So ...']]
+        },
+        {
+          id: 'r15',
+          title: 'The boy who cried wolf',
+          ko: '양치기 소년',
+          kind: 'Fable',
+          note: 'One of Aesop\'s fables. The Korean title means "the shepherd boy". 늑대다! is the plain way to shout "A wolf!", and 도와주세요 is the polite "please help me" that you would really use. 아무도 always goes with a negative verb: 아무도 오지 않았어요, "nobody came".',
+          lines: [
+            ['', '옛날에 양치기 소년이 살았어요.', 'Once upon a time there lived a shepherd boy.'],
+            ['', '소년은 매일 산에서 양을 돌봤어요.', 'Every day the boy looked after the sheep on the mountain.'],
+            ['', '소년은 너무 심심했어요.', 'The boy was very bored.'],
+            ['', '그래서 크게 소리쳤어요. "늑대다! 늑대가 왔어요!"', 'So he shouted loudly, "A wolf! A wolf has come!"'],
+            ['', '마을 사람들이 빨리 달려왔어요.', 'The villagers came running quickly.'],
+            ['', '하지만 늑대는 없었어요.', 'But there was no wolf.'],
+            ['', '소년은 재미있어서 웃었어요.', 'The boy found it funny and laughed.'],
+            ['', '다음 날 소년은 또 거짓말을 했어요.', 'The next day the boy told the lie again.'],
+            ['', '마을 사람들은 화가 났어요.', 'The villagers got angry.'],
+            ['', '어느 날 진짜 늑대가 왔어요.', 'One day a real wolf came.'],
+            ['', '소년은 소리쳤어요. "늑대다! 도와주세요!"', 'The boy shouted, "A wolf! Please help me!"'],
+            ['', '하지만 아무도 오지 않았어요.', 'But nobody came.'],
+            ['', '늑대가 양을 모두 잡아먹었어요.', 'The wolf ate up all the sheep.'],
+            ['', '소년은 울었어요.', 'The boy cried.']
+          ],
+          words: [
+            ['양치기', 'yangchigi', 'Shepherd'],
+            ['소년', 'sonyeon', 'Boy'],
+            ['양', 'yang', 'Sheep'],
+            ['돌봤어요', 'dolbwasseoyo', 'Looked after'],
+            ['심심했어요', 'simsimhaesseoyo', 'Was bored'],
+            ['소리쳤어요', 'sorichyeosseoyo', 'Shouted'],
+            ['늑대', 'neukdae', 'Wolf'],
+            ['마을', 'maeul', 'Village'],
+            ['거짓말', 'geojinmal', 'Lie'],
+            ['화가 났어요', 'hwaga nasseoyo', 'Got angry'],
+            ['진짜', 'jinjja', 'Real'],
+            ['도와주세요', 'dowajuseyo', 'Please help me'],
+            ['아무도', 'amudo', 'Nobody'],
+            ['울었어요', 'ureosseoyo', 'Cried']
+          ],
+          quiz: [
+            ['Why did the boy shout "wolf" the first time?', ['He saw a wolf', 'He was bored', 'He was hungry', 'The villagers asked him to'], 1],
+            ['How did the villagers feel after the second lie?', ['Happy', 'Sleepy', 'Angry', 'Afraid'], 2],
+            ['What happened when the real wolf came?', ['Nobody came to help', 'The villagers chased it away', 'The boy caught it', 'The sheep ran home'], 0]
+          ],
+          ask: [
+            ['소년은 매일 어디에서 양을 돌봤어요?', '산에서 돌봤어요.', 'Where did the boy look after the sheep every day?'],
+            ['소년은 왜 거짓말을 했어요?', '심심해서 거짓말을 했어요.', 'Why did the boy lie?'],
+            ['진짜 늑대가 왔을 때 누가 왔어요?', '아무도 오지 않았어요.', 'Who came when the real wolf came?']
+          ],
+          talk: 'Retell the story without looking, then say in one sentence what it teaches.',
+          starters: [['옛날에 양치기 소년이 ...', 'Once upon a time a shepherd boy ...'], ['소년은 심심했어요. 그래서 ...', 'The boy was bored. So ...'], ['어느 날 진짜 늑대가 ...', 'One day a real wolf ...']]
+        },
+        {
+          id: 'r16',
+          title: 'The good brothers',
+          ko: '의좋은 형제',
+          kind: 'Korean folktale',
+          note: 'A Korean folktale about two brothers who each think the other needs more. In the full tale they carry sheaves of rice from the harvest; this version simply says 쌀, rice. 형 is what a man calls his older brother, and 동생 is a younger brother or sister. 아서/어서 gives a reason: 가족이 많아서, "because he has a big family".',
+          lines: [
+            ['', '옛날에 사이좋은 형과 동생이 살았어요.', 'Once upon a time there lived an older brother and a younger brother who got on well.'],
+            ['', '두 사람은 같이 농사를 지었어요.', 'The two of them farmed together.'],
+            ['', '가을에 쌀을 똑같이 나눴어요.', 'In the autumn they divided the rice equally.'],
+            ['', '밤에 형이 생각했어요. "동생은 결혼해서 쌀이 더 필요해."', 'At night the older brother thought, "My brother has got married, so he needs more rice."'],
+            ['', '형은 쌀을 동생 집에 몰래 가져다 놓았어요.', 'The older brother secretly carried rice to his younger brother\'s house and left it there.'],
+            ['', '동생도 생각했어요. "형은 가족이 많아서 쌀이 더 필요해."', 'The younger brother thought too, "My brother has a big family, so he needs more rice."'],
+            ['', '동생도 쌀을 형 집에 몰래 가져다 놓았어요.', 'The younger brother also secretly carried rice to his older brother\'s house and left it there.'],
+            ['', '아침에 두 사람은 깜짝 놀랐어요.', 'In the morning the two of them were astonished.'],
+            ['', '쌀이 그대로 있었어요.', 'The rice was just as it had been.'],
+            ['', '다음 날 밤에도 두 사람은 쌀을 옮겼어요.', 'The next night too, the two of them moved rice.'],
+            ['', '그날 밤 두 사람은 길에서 만났어요.', 'That night the two of them met on the road.'],
+            ['', '두 사람은 모든 것을 알았어요.', 'The two of them understood everything.'],
+            ['', '형과 동생은 서로 안고 울었어요.', 'The brothers hugged each other and cried.']
+          ],
+          words: [
+            ['형', 'hyeong', 'Older brother (said by a man)'],
+            ['동생', 'dongsaeng', 'Younger brother or sister'],
+            ['사이좋은', 'saijoeun', 'On good terms / close'],
+            ['농사를 지었어요', 'nongsareul jieosseoyo', 'Farmed'],
+            ['가을', 'gaeul', 'Autumn'],
+            ['쌀', 'ssal', 'Rice (uncooked)'],
+            ['똑같이', 'ttokgachi', 'Equally'],
+            ['나눴어요', 'nanwosseoyo', 'Divided / shared'],
+            ['결혼해서', 'gyeolhonhaeseo', 'Because he got married'],
+            ['필요해', 'piryohae', 'Need'],
+            ['몰래', 'mollae', 'Secretly'],
+            ['깜짝 놀랐어요', 'kkamjjak nollasseoyo', 'Was astonished'],
+            ['그대로', 'geudaero', 'As it was'],
+            ['옮겼어요', 'omgyeosseoyo', 'Moved / carried across'],
+            ['서로', 'seoro', 'Each other']
+          ],
+          quiz: [
+            ['How did the brothers divide the rice?', ['The older one took more', 'The younger one took more', 'Equally', 'They sold it'], 2],
+            ['Why did the older brother think the younger one needed more?', ['He had got married', 'He was ill', 'He had lost his rice', 'He had a big family'], 0],
+            ['Why was the rice the same in the morning?', ['Nobody had moved any', 'A thief brought it back', 'It rained', 'Each brother had secretly given the other the same amount'], 3]
+          ],
+          ask: [
+            ['두 사람은 쌀을 어떻게 나눴어요?', '똑같이 나눴어요.', 'How did the two divide the rice?'],
+            ['형은 쌀을 어디에 가져다 놓았어요?', '동생 집에 가져다 놓았어요.', 'Where did the older brother take the rice?'],
+            ['두 사람은 어디에서 만났어요?', '길에서 만났어요.', 'Where did the two meet?']
+          ],
+          talk: 'Retell the story, giving each brother\'s reason with 아서/어서. Then say who you would secretly carry rice to.',
+          starters: [['옛날에 형과 동생이 ...', 'Once upon a time an older and a younger brother ...'], ['형은 생각했어요. ...', 'The older brother thought ...'], ['그날 밤 ...', 'That night ...']]
         }
       ]
     },

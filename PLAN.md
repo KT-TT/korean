@@ -48,7 +48,7 @@ Status shows what exists in the app today.
 
 ## The reading ladder
 
-One text a week. The app holds two texts for each level today; the target is eight per level, about 48 in the year.
+One text a week. The app holds two texts for each level today, and six children's stories at level 2; the target is eight per level, about 48 in the year.
 
 1. First sentences. Six to eight sentences in the polite 요 style using course words.
 2. Children's stories. Fables and Korean folktales in simple past tense.

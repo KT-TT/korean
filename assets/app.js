@@ -1574,7 +1574,7 @@
       title = { verbs: 'Verb endings', particles: 'Particles', mistakes: 'Spot the mistake' }[k[1]];
       id = 'g-' + k[1];
     }
-    course = { n: -1, wb: key, day: { id: id, type: 'workbook', title: title }, steps: steps, i: 0, right: 0, total: 0, missed: [], test: false, finished: false };
+    course = { n: -1, wb: key, day: { id: id, type: 'workbook', title: title }, steps: steps, i: 0, right: 0, total: 0, missed: [], wrong: [], test: false, finished: false };
     view = 'course';
     enter();
     window.scrollTo(0, 0);
@@ -1646,8 +1646,13 @@
       course.sel = null;
       if (Object.keys(s.got).length === s.left.length) {
         course.result = s.errs === 0;
-        course.total++;
-        if (!s.errs) course.right++;
+        if (!s.retry) {
+          course.total++;
+          if (!s.errs) course.right++;
+          else course.wrong.push(s);
+        } else if (s.errs) {
+          course.steps.push(again(s));
+        }
         state.days[today()] = (state.days[today()] || 0) + 1;
         save();
       }
@@ -1809,11 +1814,73 @@
     return out;
   }
 
+  function refreshSteps(n, steps) {
+    let p = n - 1;
+    while (p >= 0 && !dayPool(DAYS[p]).length) p--;
+    if (p < 0) return;
+    const prev = DAYS[p];
+    const pool = dayPool(prev);
+    const qs = [];
+    let letters = [];
+    let words = pool;
+    if (prev.type === 'hangul') {
+      let seen = '';
+      for (let k = 0; k <= prev.lesson; k++) seen += KR.primer[k].letters;
+      letters = letterItems(KR.primer[prev.lesson].letters);
+      shuffle(letterItems(seen)).sort(function (a, b) {
+        return (state.hangul[a.key] || 0) - (state.hangul[b.key] || 0);
+      }).slice(0, 6).forEach(function (it) { qs.push(mcStep('ko-en', it, letterItems(null))); });
+      shuffle(pool.slice()).slice(0, 3).forEach(function (it) { qs.push(mcStep('ko-rom', it, pool)); });
+    } else {
+      const pick = byMiss(pool).slice(0, 6);
+      if (prev.type !== 'lesson') words = pick;
+      pick.forEach(function (it, k) { qs.push(mcStep(k < 3 ? 'ko-en' : 'listen', it, pool)); });
+    }
+    steps.push({ type: 'refresh', prev: prev, at: p, letters: letters, words: words });
+    qs.forEach(function (q) {
+      q.label = 'Refresher';
+      steps.push(q);
+    });
+  }
+
+  function refreshHtml(s) {
+    const rows = s.letters.map(function (it) {
+      return '<div class="line" data-act="say" data-say="' + it.say + '"><span class="who big">' + it.ko + '</span><div>' +
+        '<div class="rom">' + esc(it.rom) + '</div><div>' + glossed(it.tip) + '</div></div></div>';
+    }).join('');
+    return '<div class="panel"><h2 style="margin-top:0">Refresher: ' + esc(s.prev.title) + '</h2>' +
+      '<p>Before anything new, a quick look back at day ' + (s.at + 1) + '. Click each one and say it aloud, then answer a few questions from memory. Forgetting some of it overnight is normal. Pulling it back out the next day is what makes it stay.</p></div>' +
+      (rows ? '<div class="panel"><h2 style="margin-top:0">Letters from last time</h2>' + rows + '</div>' : '') +
+      '<div class="panel"><h2 style="margin-top:0">' + (s.prev.type === 'hangul' ? 'Words from last time' : 'Phrases from last time') + '</h2>' + itemTable(s.words) + '</div>';
+  }
+
+  function again(s) {
+    const c = Object.assign({}, s, { retry: true });
+    if (c.opts) c.opts = shuffle(c.opts.slice());
+    if (c.type === 'match') {
+      c.got = {};
+      c.errs = 0;
+      c.bad = null;
+    }
+    return c;
+  }
+
+  function fixMistakes() {
+    course.steps = course.wrong.map(again);
+    course.wrong = [];
+    course.fix = true;
+    course.finished = false;
+    course.i = 0;
+    enter();
+    window.scrollTo(0, 0);
+  }
+
   function startDay(n) {
     const day = DAYS[n];
     const pool = dayPool(day);
     const steps = [];
     const test = day.type === 'test' || day.type === 'mtest';
+    if (n > 0 && (day.type === 'hangul' || day.type === 'basics' || day.type === 'lesson')) refreshSteps(n, steps);
     if (day.type === 'basics') {
       const b = KR.basics[day.lesson];
       steps.push({ type: 'intro', basics: b });
@@ -1849,7 +1916,7 @@
       s.slice(0, k).forEach(function (it, m) { steps.push(writeStep(it, m >= k / 2)); });
       s.slice(k, k * 2).forEach(function (it) { steps.push(sayStep(it)); });
     }
-    course = { n: n, day: day, steps: steps, i: 0, right: 0, total: 0, missed: [], test: test, finished: false };
+    course = { n: n, day: day, steps: steps, i: 0, right: 0, total: 0, missed: [], wrong: [], test: test, finished: false };
     view = 'course';
     enter();
     window.scrollTo(0, 0);
@@ -1894,7 +1961,10 @@
         course.total++;
         if (ok) course.right++;
       }
-      if (!ok && !s.retry && s.again) course.steps.push(Object.assign({}, s, { retry: true }));
+      if (!ok) {
+        if (!s.retry) course.wrong.push(s);
+        else course.steps.push(again(s));
+      }
       state.days[today()] = (state.days[today()] || 0) + 1;
       save();
       return;
@@ -1911,7 +1981,9 @@
       miss[s.item.ko] = (miss[s.item.ko] || 0) + 1;
       if (!s.retry) {
         course.missed.push(s.item);
-        if (!course.test) course.steps.push(Object.assign({}, s, { retry: true }));
+        course.wrong.push(s);
+      } else {
+        course.steps.push(again(s));
       }
     }
     state.days[today()] = (state.days[today()] || 0) + 1;
@@ -1925,9 +1997,11 @@
       window.scrollTo(0, 0);
       return;
     }
-    const prev = state.course.done[course.day.id];
-    const now = { score: course.right, total: course.total, date: today() };
-    if (!prev || !prev.total || now.score * prev.total >= prev.score * now.total) state.course.done[course.day.id] = now;
+    if (!course.fix) {
+      const prev = state.course.done[course.day.id];
+      const now = { score: course.right, total: course.total, date: today() };
+      if (!prev || !prev.total || now.score * prev.total >= prev.score * now.total) state.course.done[course.day.id] = now;
+    }
     course.finished = true;
     clearRec();
     save();
@@ -2053,6 +2127,7 @@
 
   function stepLabel(s) {
     if (s.label) return s.label;
+    if (s.type === 'refresh') return 'Refresher';
     if (s.type === 'intro') return s.basics ? 'How Korean works' : s.primer ? 'New letters' : 'Conversation';
     if (s.type === 'recap') return 'Recap';
     if (s.type === 'match') return 'Matching';
@@ -2182,11 +2257,22 @@
     const pct = Math.round(100 * course.right / course.total);
     const missed = uniq(course.missed);
     const wb = course.day.type === 'workbook';
+    const left = course.wrong.length;
     let text = wb ? 'Worksheet complete.' : 'Day complete.';
     if (course.test) text = pct >= 80 ? 'Passed. Well done.' : 'Below the 80 percent pass mark. Look over the phrases below and take it again when you are ready.';
+    let fix = '';
+    if (left) {
+      fix = '<div class="verdict bad">' + left + (left === 1 ? ' question' : ' questions') + ' to put right</div>' +
+        '<div>Go back and answer ' + (left === 1 ? 'the one' : 'the ones') + ' you got wrong, now, while the right answers are fresh. Each one comes back until you get it right. Your score above stays as it is.</div>' +
+        '<div class="row center"><button class="btn primary" data-act="cfix">Answer ' + (left === 1 ? 'it' : 'them') + ' again</button></div>';
+    } else if (course.fix) {
+      fix = '<div class="verdict good">Every missed question is now answered correctly.</div>';
+    } else if (!wb) {
+      fix = '<div class="verdict good">Nothing to put right.</div>';
+    }
     return '<div class="card"><div class="ko">' + course.right + ' / ' + course.total + '</div><div class="en">' + pct + '%</div><div class="dim">' + text + '</div>' +
-      (daily ? '<div class="dim">Today\'s session: ' + minutes() + ' minutes.</div>' : '') +
-      '<div class="row center"><button class="btn primary" data-act="cback">' + (wb ? 'Back to the workbook' : 'Back to course') + '</button>' +
+      (daily ? '<div class="dim">Today\'s session: ' + minutes() + ' minutes.</div>' : '') + fix +
+      '<div class="row center"><button class="btn' + (left ? '' : ' primary') + '" data-act="cback">' + (wb ? 'Back to the workbook' : 'Back to course') + '</button>' +
       (wb ? '<button class="btn" data-act="wbook" data-k="' + course.wb + '">Another sheet</button>' : '<button class="btn" data-act="cday" data-n="' + course.n + '">Do it again</button>') + '</div></div>' +
       (course.day.type === 'hangul' ? paperTip('d:' + course.day.lesson, 'Finish by writing today\'s letters and words by hand, saying each one aloud.') : '') +
       (course.day.type === 'lesson' ? paperTip('l:' + course.day.week + ':' + course.day.lesson, 'Finish by writing today\'s phrases by hand, saying each one aloud.') : '') +
@@ -2239,7 +2325,10 @@
     const next = '<button class="btn primary" data-act="cnext">Next <kbd>Enter</kbd></button>';
     let body;
     let buttons;
-    if (s.type === 'intro') {
+    if (s.type === 'refresh') {
+      body = refreshHtml(s);
+      buttons = '<button class="btn primary" data-act="cnext">Start the refresher <kbd>Enter</kbd></button>';
+    } else if (s.type === 'intro') {
       body = s.basics ? basicsHtml(s.basics) : s.primer ? primerHtml(s) : introHtml(s.lesson);
       buttons = '<button class="btn primary" data-act="cnext">Start practice <kbd>Enter</kbd></button>';
     } else if (s.type === 'recap') {
@@ -2272,7 +2361,7 @@
         : '<button class="btn primary" data-act="creveal">Show answer <kbd>Space</kbd></button>';
     }
     return head + '<div class="bar"><i style="width:' + (100 * course.i / course.steps.length) + '%"></i></div>' +
-      '<p class="dim">Step ' + (course.i + 1) + ' of ' + course.steps.length + ' · ' + stepLabel(s) + (s.retry ? ' · second try' : '') + '</p>' +
+      '<p class="dim">Step ' + (course.i + 1) + ' of ' + course.steps.length + ' · ' + stepLabel(s) + (s.retry ? ' · putting it right' : '') + '</p>' +
       body + '<div class="row center">' + buttons + quit + '</div>';
   }
 
@@ -2851,6 +2940,7 @@
         break;
       case 'cday': startDay(Number(d.n)); break;
       case 'cnext': advance(); break;
+      case 'cfix': fixMistakes(); break;
       case 'cplay':
         course.steps[course.i].lesson.lines.forEach(function (x, i) { speak(x[1], i > 0); });
         break;
@@ -3043,7 +3133,7 @@
         }
       } else if (s.type === 'speak') {
         if (e.key === '1' || e.key === '2') rate(e.key === '2');
-      } else if (e.key === 'Enter' && (done || s.type === 'intro' || s.type === 'recap' || s.type === 'hear')) {
+      } else if (e.key === 'Enter' && (done || s.type === 'intro' || s.type === 'refresh' || s.type === 'recap' || s.type === 'hear')) {
         e.preventDefault();
         advance();
       }
