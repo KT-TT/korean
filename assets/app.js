@@ -548,7 +548,7 @@
       '<div class="panel"><h2 style="margin-top:0">What to do next</h2>' + next + '</div>' +
       '<div class="panel"><div class="deckhead"><div><b>Two minute warm-up</b><br><span class="dim">Chant the letters with the voice, then answer eight quick questions on the ones you find hardest. Good before a lesson, or on a day when a lesson is too much.</span></div>' +
       '<button class="btn primary" data-act="warm">Warm up</button></div></div>' +
-      '<div class="panel"><div class="deckhead"><div><b>Games</b><br><span class="dim">Catch the letter you hear, name the letter you see, or turn over cards to find pairs. A change from lessons that still drills the letters.</span></div>' +
+      '<div class="panel"><div class="deckhead"><div><b>Letter trainer and games</b><br><span class="dim">If the letters will not stick, use the letter trainer: it teaches them one at a time and only asks about letters it has shown you. The games drill them once you know a few.</span></div>' +
       '<button class="btn primary" data-view="games">Play</button></div></div>' +
       '<div class="panel"><h2 style="margin-top:0">Letters you know</h2><p class="dim">' + known + ' of ' + letters + ' filled in. A letter gets an outline the first time you answer it correctly and fills in after three correct answers. A wrong answer takes one away. Click a letter to hear it.</p>' +
       KR.hangul.map(function (g) {
@@ -1771,7 +1771,8 @@
     }).join('');
     return '<div class="panel"><h2 style="margin-top:0">' + glossed(s.primer.goal) + '</h2><p>' + glossed(s.primer.note) + '</p></div>' +
       '<div class="guide">' + (s.primer.guide || []).map(function (n) { return guidePart(KR.guide[0].parts[n]); }).join('') + '</div>' +
-      (rows ? '<div class="panel"><h2 style="margin-top:0">Today\'s letters</h2><p class="dim">This is everything for today. Click one to hear it. You will not get them all at once: they come a few at a time, each small group with its own practice.</p><div class="grid">' + rows + '</div></div>' : '') +
+      (rows ? '<div class="panel"><h2 style="margin-top:0">Today\'s letters</h2><p class="dim">This is everything for today. Click one to hear it. You will not get them all at once: they come a few at a time, each small group with its own practice.</p><div class="grid">' + rows + '</div>' +
+        '<p class="dim">Finding these hard? Learn them one at a time in the letter trainer first, then come back. This day stays open.</p><div class="row"><button class="btn" data-act="tstart" data-n="' + course.day.lesson + '">Open the letter trainer</button></div></div>' : '') +
       '<div class="panel"><h2 style="margin-top:0">Words to read</h2><p class="dim">Click a word to hear it.</p>' + itemTable(s.words) + '</div>' +
       paperTip('d:' + course.day.lesson, 'Writing by hand makes the shapes stick far better than tapping. Write each new letter and word five times on paper, saying it aloud as you go. Any paper works, or print the practice sheet.');
   }
@@ -2071,6 +2072,140 @@
     render();
   }
 
+  function startTrain(k) {
+    game = { kind: 'train', train: true, day: k, letters: letterItems(KR.primer[k].letters), n: 0, streak: {}, item: null, opts: [], pick: null, intro: null, hear: false, asked: 0, over: false };
+    if (view !== 'games') {
+      const g = game;
+      game = null;
+      go('games');
+      game = g;
+    }
+    trainAdd();
+    window.scrollTo(0, 0);
+  }
+
+  function trainAdd() {
+    const g = game;
+    g.intro = g.letters[g.n];
+    g.streak[g.intro.ko] = 0;
+    g.n++;
+    g.pick = null;
+    render();
+    speak(g.intro.say);
+  }
+
+  function trainNext() {
+    const g = game;
+    if (!g || !g.train || g.over) return;
+    if (g.intro) {
+      g.intro = null;
+      if (g.n < 2) {
+        trainAdd();
+        return;
+      }
+    }
+    const active = g.letters.slice(0, g.n);
+    const weak = active.filter(function (it) { return g.streak[it.ko] < 2; });
+    if (!weak.length) {
+      if (g.n < g.letters.length) {
+        trainAdd();
+      } else {
+        g.over = true;
+        render();
+        window.scrollTo(0, 0);
+      }
+      return;
+    }
+    let pool = weak.filter(function (it) { return it !== g.item; });
+    if (!pool.length || (active.length > weak.length && Math.random() < 0.35)) pool = active.filter(function (it) { return it !== g.item; });
+    if (!pool.length) pool = weak;
+    g.item = pool[Math.floor(Math.random() * pool.length)];
+    const clear = active.filter(function (it) { return 'ㅇㅐㅔㅒㅖㅙㅚㅞ'.indexOf(it.ko) < 0; });
+    g.hear = clear.indexOf(g.item) >= 0 && clear.length >= 2 && !(voicesLoaded && !voice) && Math.random() < 0.4;
+    const f = g.hear ? 'ko' : 'rom';
+    const opts = [g.item];
+    shuffle((g.hear ? clear : active).slice()).forEach(function (p) {
+      if (opts.length < 4 && !opts.some(function (o) { return o[f] === p[f]; })) opts.push(p);
+    });
+    g.opts = shuffle(opts);
+    g.pick = null;
+    g.asked++;
+    render();
+    if (g.hear) speak(g.item.say);
+  }
+
+  function trainPick(n) {
+    const g = game;
+    if (!g || !g.train || g.over || g.intro || g.pick !== null || !g.opts[n]) return;
+    const o = g.opts[n];
+    const ok = o === g.item;
+    g.pick = o;
+    state.hangul[g.item.key] = Math.max(0, (state.hangul[g.item.key] || 0) + (ok ? 1 : -1));
+    state.days[today()] = (state.days[today()] || 0) + 1;
+    if (ok) {
+      g.streak[g.item.ko]++;
+    } else {
+      g.streak[g.item.ko] = 0;
+      g.streak[o.ko] = Math.min(g.streak[o.ko], 1);
+    }
+    save();
+    if (!g.hear || !ok) speak(g.item.say);
+    render();
+    if (ok) setTimeout(function () {
+      if (game === g && view === 'games' && g.pick === o) trainNext();
+    }, 800);
+  }
+
+  function trainHtml() {
+    const g = game;
+    const known = g.letters.filter(function (it) { return g.streak[it.ko] >= 2; }).length;
+    const head = '<h1>Letter trainer</h1><div class="bar"><i style="width:' + (100 * known / g.letters.length) + '%"></i></div>' +
+      '<p class="dim">' + known + ' of ' + g.letters.length + ' letters learned · ' + esc(KR.primer[g.day].title) + '</p>';
+    const quit = '<button class="btn small" data-act="gmenu">Stop</button>';
+    if (g.over) {
+      return head + '<div class="card" style="min-height:180px"><div class="prompt">All ' + g.letters.length + ' letters learned</div>' +
+        '<div class="dim">You answered ' + g.asked + ' questions and got every letter right twice in a row. Come back tomorrow and do it again: the second day is when it sticks.</div>' +
+        '<div class="row center"><button class="btn primary" data-act="cday" data-n="' + g.day + '">Do day ' + (g.day + 1) + ' of the course</button>' +
+        '<button class="btn" data-act="tstart" data-n="' + g.day + '">Train again</button><button class="btn" data-act="gmenu">Games</button></div></div>';
+    }
+    if (g.intro) {
+      const it = g.intro;
+      return head + '<div class="card" style="min-height:190px"><div class="dim">New letter ' + g.n + ' of ' + g.letters.length + '</div><div class="ko">' + it.ko + '</div><div class="rom">' + esc(it.rom) + '</div>' +
+        '<div>' + glossed(it.tip) + '</div>' + hookHtml(it.ko) +
+        '<div class="row center"><button class="btn" data-act="say" data-say="' + it.say + '">Hear it</button><button class="btn" data-act="say" data-r="0.6" data-say="' + it.say + '">Slowly</button></div></div>' +
+        '<p class="dim">Say it aloud three times, then carry on.</p>' +
+        '<div class="row center"><button class="btn primary" data-act="tnext">Got it <kbd>Enter</kbd></button>' + quit + '</div>';
+    }
+    const done = g.pick !== null;
+    const ok = g.pick === g.item;
+    let prompt;
+    if (g.hear && !done) {
+      prompt = '<div class="prompt">Tap the letter you heard</div><div class="row center"><button class="btn primary" data-act="say" data-say="' + g.item.say + '">Play again</button><button class="btn small" data-act="say" data-r="0.6" data-say="' + g.item.say + '">Slowly</button></div>';
+    } else {
+      prompt = '<div class="ko">' + g.item.ko + '</div>' + (done ? '<div class="rom">' + esc(g.item.rom) + '</div>' : '<div class="dim">What sound does it make?</div>');
+    }
+    if (done && ok) prompt += '<div class="verdict good">Correct.</div>';
+    if (done && !ok) {
+      prompt += '<div class="verdict bad">Not yet. ' + g.item.ko + ' is ' + esc(g.item.rom) + '. You picked ' + g.pick.ko + ', which is ' + esc(g.pick.rom) + '.</div>' +
+        hookHtml(g.item.ko) + compareHtml(g.item, g.pick) + '<div class="dim">It will come back in a moment.</div>';
+    }
+    const opts = g.opts.map(function (o, n) {
+      let cls = 'opt';
+      if (done && o === g.item) cls += ' right';
+      else if (done && o === g.pick) cls += ' wrong';
+      return '<button class="' + cls + '" data-act="tpick" data-n="' + n + '"' + (done ? ' disabled' : '') + '>' + esc(g.hear ? o.ko : o.rom) + '</button>';
+    }).join('');
+    return head + '<div class="card" style="min-height:190px">' + prompt + '</div><div class="gopts' + (g.hear ? '' : ' snd') + '">' + opts + '</div>' +
+      '<div class="row center">' + (done ? '<button class="btn primary" data-act="tnext">Next <kbd>Enter</kbd></button>' : '') + quit + '</div>';
+  }
+
+  function trainPanel() {
+    return '<div class="panel"><b>Letter trainer</b><br><span class="dim">The place to start if the letters will not stick. It shows you two letters, then asks only about letters it has shown you. The next letter arrives when you have the current ones right twice in a row, and a letter you miss comes straight back. No score and nothing to fail.</span>' +
+      '<div class="row" style="margin-top:10px">' + KR.primer.map(function (pr, k) {
+        return pr.letters ? '<button class="btn small" data-act="tstart" data-n="' + k + '">Day ' + (k + 1) + ': ' + pr.letters + '</button>' : '';
+      }).join('') + '</div></div>';
+  }
+
   function gameStats(cells) {
     return '<div class="stats g">' + cells.map(function (c) {
       return '<div class="stat"><b>' + c[0] + '</b><span>' + c[1] + '</span></div>';
@@ -2084,6 +2219,7 @@
       '<div class="panel"><div class="field"><span>Letters in the games</span><div class="row">' +
       '<button class="btn small' + (gameAll ? '' : ' on') + '" data-act="gscope" data-v="0">The ' + mine + ' I have met</button>' +
       '<button class="btn small' + (gameAll ? ' on' : '') + '" data-act="gscope" data-v="1">All ' + letterItems(null).length + '</button></div></div></div>' +
+      trainPanel() +
       (voicesLoaded && !voice ? '<div class="panel notice"><b>No Korean voice found.</b> Sound catch needs a Korean voice. The other games work without one.</div>' : '') +
       GAMES.map(function (g) {
         const b = state.games[g[0]];
@@ -2145,7 +2281,7 @@
 
   function gamesView() {
     if (!game) return gameMenu();
-    return game.cards ? pairsHtml() : tapHtml();
+    return game.train ? trainHtml() : game.cards ? pairsHtml() : tapHtml();
   }
 
   function tonightHtml() {
@@ -2619,6 +2755,7 @@
       (daily ? '<div class="dim">Today\'s session: ' + minutes() + ' minutes.</div>' : '') + fix +
       '<div class="row center"><button class="btn' + (left ? '' : ' primary') + '" data-act="cback">' + (course.home ? 'Back to home' : wb ? 'Back to the workbook' : 'Back to course') + '</button>' +
       (course.home ? '<button class="btn" data-act="warm">Again</button>' : wb ? '<button class="btn" data-act="wbook" data-k="' + course.wb + '">Another sheet</button>' : '<button class="btn" data-act="cday" data-n="' + course.n + '">Do it again</button>') + '</div></div>' +
+      (course.day.type === 'hangul' && KR.primer[course.day.lesson].letters && course.total && course.right / course.total < 0.8 ? '<div class="panel"><div class="deckhead"><div><b>Lots of guessing?</b><br><span class="dim">Do not repeat the whole day. Learn these letters one at a time in the letter trainer, then move on to the next day: every day starts with a refresher of the last one.</span></div><button class="btn primary" data-act="tstart" data-n="' + course.day.lesson + '">Letter trainer</button></div></div>' : '') +
       (course.day.type === 'hangul' ? paperTip('d:' + course.day.lesson, 'Finish by writing today\'s letters and words by hand, saying each one aloud.') : '') +
       (course.day.type === 'lesson' ? paperTip('l:' + course.day.week + ':' + course.day.lesson, 'Finish by writing today\'s phrases by hand, saying each one aloud.') : '') +
       (course.n >= 0 ? tonightHtml() : '') +
@@ -3313,6 +3450,11 @@
         window.scrollTo(0, 0);
         break;
       case 'pcard': pairPick(Number(d.n)); break;
+      case 'tstart': startTrain(Number(d.n)); break;
+      case 'tpick': trainPick(Number(d.n)); break;
+      case 'tnext':
+        if (game && game.train && (game.intro || game.pick !== null)) trainNext();
+        break;
       case 'dlen':
         state.settings.dayLen = d.v;
         save();
@@ -3527,6 +3669,15 @@
       } else if (e.key === 'Enter' && lib.phase !== 'done') {
         e.preventDefault();
         libNext();
+      }
+      return;
+    }
+    if (view === 'games' && game && game.train) {
+      if (!game.over && !game.intro && game.pick === null && /^[1-4]$/.test(e.key)) {
+        trainPick(Number(e.key) - 1);
+      } else if (!game.over && (game.intro || game.pick !== null) && e.key === 'Enter') {
+        e.preventDefault();
+        trainNext();
       }
       return;
     }
