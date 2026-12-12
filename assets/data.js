@@ -892,6 +892,7 @@ window.KR = {
     ['오늘 어땠어요?', 'How was your day?', '오늘 is today. Word for word, "how was today?"'],
     ['물 주세요', 'Water, please', 'Swap 물 for anything you want: 커피 주세요.']
   ],
+  same: { 'ㅐ': 'ㅔ', 'ㅔ': 'ㅐ', 'ㅒ': 'ㅖ', 'ㅖ': 'ㅒ', 'ㅙ': 'ㅚ and ㅞ', 'ㅚ': 'ㅙ and ㅞ', 'ㅞ': 'ㅙ and ㅚ' },
   pairs: [
     { set: ['가', '카', '까'], tip: '가 is soft with a light puff of air, 카 has a strong puff, and 까 is tight with no air.' },
     { set: ['다', '타', '따'], tip: '다 is soft with a light puff of air, 타 has a strong puff, and 따 is tight with no air.' },

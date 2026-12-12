@@ -1353,12 +1353,13 @@
     const answered = quiz.pick !== null;
     let prompt;
     if (quiz.mode === 'listen' && !answered) {
-      prompt = '<div class="prompt">' + (quiz.drill ? 'Listen and choose what you heard' : 'Listen and choose the meaning') + '</div><div class="row center"><button class="btn primary" data-act="say" data-say="' + esc(it.say) + '">Play again</button></div>';
+      prompt = '<div class="prompt">' + (quiz.drill ? 'Listen and choose what you heard' : 'Listen and choose the meaning') + '</div><div class="row center"><button class="btn primary" data-act="say" data-say="' + esc(it.say) + '">Play again</button><button class="btn small" data-act="say" data-r="0.6" data-say="' + esc(it.say) + '">Slowly</button></div>';
     } else {
       prompt = '<div class="' + (quiz.mode === 'en-ko' ? 'prompt' : 'ko') + '">' + esc(it.q) + '</div>';
     }
     if (answered) {
       prompt += '<div class="dim">' + esc(it.note) + '</div>';
+      if (quiz.drill && quiz.pick !== it.a) prompt += compareHtml({ ko: it.a, say: it.a }, { ko: quiz.pick, say: quiz.pick }, true);
     }
     const opts = it.opts.map(function (o, n) {
       let cls = 'opt';
@@ -1854,7 +1855,19 @@
   }
 
   function hookHtml(ch) {
-    return KR.hooks[ch] ? '<div class="dim"><b>Memory hook:</b> ' + glossed(KR.hooks[ch]) + '</div>' : '';
+    return (KR.hooks[ch] ? '<div class="dim"><b>Memory hook:</b> ' + glossed(KR.hooks[ch]) + '</div>' : '') + sameHtml(ch);
+  }
+
+  function sameHtml(ch) {
+    if (ch === 'ㅇ') return '<div class="dim"><b>Same sound:</b> ㅇ is silent at the start of a syllable, so it is played as 아, exactly like ㅏ. That is correct, not a fault.</div>';
+    return KR.same[ch] ? '<div class="dim"><b>Same sound:</b> ' + ch + ' sounds the same as ' + KR.same[ch] + ' in everyday speech today. That is correct, not a fault. You tell them apart by spelling, not by ear.</div>' : '';
+  }
+
+  function compareHtml(a, b, bare) {
+    const tip = bare ? null : KR.pairs.filter(function (p) { return p.set.indexOf(a.say) >= 0 && p.set.indexOf(b.say) >= 0; })[0];
+    return '<div class="row center"><span class="dim">Hear them side by side:</span>' + [a, b].map(function (x) {
+      return '<button class="btn small" data-act="say" data-r="0.7" data-say="' + esc(x.say) + '">' + esc(x.ko) + '</button>';
+    }).join('') + '</div>' + (tip ? '<div class="dim">' + esc(tip.tip) + '</div>' : '');
   }
 
   function letterRow(it) {
@@ -2098,12 +2111,12 @@
     const ok = g.pick === g.item;
     let prompt;
     if (hear && !done) {
-      prompt = '<div class="prompt">Tap the letter you heard</div><div class="row center"><button class="btn primary" data-act="say" data-say="' + g.item.say + '">Play again</button></div>';
+      prompt = '<div class="prompt">Tap the letter you heard</div><div class="row center"><button class="btn primary" data-act="say" data-say="' + g.item.say + '">Play again</button><button class="btn small" data-act="say" data-r="0.6" data-say="' + g.item.say + '">Slowly</button></div>';
     } else {
       prompt = '<div class="ko">' + g.item.ko + '</div>' + (done ? '<div class="rom">' + esc(g.item.rom) + '</div>' : '<div class="dim">What sound does it make?</div>');
     }
     if (done && ok) prompt += '<div class="verdict good">Correct. ' + g.gain + ' points.</div>';
-    if (done && !ok) prompt += '<div class="verdict bad">Not that one. ' + (g.lives > 0 ? 'One life gone.' : 'That was your last life.') + '</div>' + hookHtml(g.item.ko);
+    if (done && !ok) prompt += '<div class="verdict bad">Not that one. ' + (g.lives > 0 ? 'One life gone.' : 'That was your last life.') + '</div>' + hookHtml(g.item.ko) + (hear ? compareHtml(g.item, g.pick) : '');
     const opts = g.opts.map(function (o, n) {
       let cls = 'opt';
       if (done && o === g.item) cls += ' right';
@@ -2515,7 +2528,7 @@
   function mcHtml(s, done) {
     let prompt;
     if ((s.mode === 'listen' || s.mode === 'hear-ko') && !done) {
-      prompt = '<div class="prompt">' + (s.mode === 'listen' ? 'Listen and choose the meaning' : 'Listen and choose what you heard') + '</div><div class="row center"><button class="btn primary" data-act="say" data-say="' + esc(sayOf(s.item)) + '">Play again</button></div>';
+      prompt = '<div class="prompt">' + (s.mode === 'listen' ? 'Listen and choose the meaning' : 'Listen and choose what you heard') + '</div><div class="row center"><button class="btn primary" data-act="say" data-say="' + esc(sayOf(s.item)) + '">Play again</button><button class="btn small" data-act="say" data-r="0.6" data-say="' + esc(sayOf(s.item)) + '">Slowly</button></div>';
     } else if (s.mode === 'custom') {
       prompt = '<div class="dim">' + esc(s.top) + '</div>' + (s.big ? '<div class="ko long">' + esc(done && s.full ? s.full : s.big) + '</div>' : '') +
         '<div class="' + (s.big ? 'en' : 'prompt') + '">' + esc(s.sub) + '</div>';
@@ -2528,6 +2541,10 @@
     }
     if (done && !s.free) prompt += noteHtml(s.item);
     if (done && course.result === false && s.item.key) prompt += hookHtml(s.item.key);
+    if (done && course.result === false && s.mode === 'hear-ko') {
+      const other = s.item.key ? letterItems(course.pick)[0] : { ko: course.pick, say: course.pick };
+      if (other) prompt += compareHtml({ ko: s.item.ko, say: sayOf(s.item) }, other);
+    }
     if (done && s.why) prompt += '<div class="dim">' + esc(s.why) + '</div>';
     const opts = s.opts.map(function (o, n) {
       let cls = 'opt';
@@ -3219,7 +3236,7 @@
     if (!el) return;
     const d = el.dataset;
     switch (d.act) {
-      case 'say': speak(d.say); break;
+      case 'say': speak(d.say, false, d.r ? Number(d.r) : undefined); break;
       case 'bd': openBreakdown(d.say); break;
       case 'bdclose':
         bd = null;
