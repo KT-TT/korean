@@ -2,7 +2,7 @@
   const KEY = 'korean.v1';
   const DAY = 86400000;
   const STEPS = [0, 1, 2, 4, 8, 16, 32, 64];
-  const VIEWS = [['home', 'Home', 'Learn'], ['course', 'Course', 'Learn'], ['reading', 'Reading', 'Learn'], ['speaking', 'Speaking', 'Learn'], ['listen', 'Listening', 'Learn'], ['cards', 'Flashcards', 'Practise'], ['quiz', 'Quiz', 'Practise'], ['workbook', 'Workbook', 'Practise'], ['print', 'Printouts', 'Practise'], ['homework', 'Homework', 'Practise'], ['guide', 'Guide', 'Reference'], ['hangul', 'Hangul', 'Reference'], ['builder', 'Builder', 'Reference'], ['words', 'Words', 'Reference'], ['settings', 'Settings', 'You']];
+  const VIEWS = [['home', 'Home', 'Learn'], ['course', 'Course', 'Learn'], ['reading', 'Reading', 'Learn'], ['speaking', 'Speaking', 'Learn'], ['listen', 'Listening', 'Learn'], ['cards', 'Flashcards', 'Practise'], ['quiz', 'Quiz', 'Practise'], ['games', 'Games', 'Practise'], ['workbook', 'Workbook', 'Practise'], ['print', 'Printouts', 'Practise'], ['homework', 'Homework', 'Practise'], ['guide', 'Guide', 'Reference'], ['hangul', 'Hangul', 'Reference'], ['builder', 'Builder', 'Reference'], ['words', 'Words', 'Reference'], ['settings', 'Settings', 'You']];
   const KINDS = {
     basics: 'A short read on how Korean is put together, with examples to listen to, then questions to check it has sunk in. About 10 minutes.',
     hangul: 'How the letters are designed, the new letters and how to shape each one, then reading, listening, dictation and speaking practice. About 20 minutes.',
@@ -97,6 +97,8 @@
   let audioTimer = null;
   let audioRun = 0;
   let wake = null;
+  let game = null;
+  let gameAll = false;
 
   function load() {
     const base = { cards: {}, hangul: {}, days: {}, fresh: { date: '', count: 0 }, course: {}, settings: { theme: 'system', newPerDay: 10, romMode: 'auto', rate: 0.9, tiles: true, hear: false, dayLen: 'long', decks: {} } };
@@ -116,6 +118,7 @@
     out.lib.read = out.lib.read || {};
     out.lib.spoke = out.lib.spoke || {};
     if (!out.hw || typeof out.hw !== 'object') out.hw = {};
+    if (!out.games || typeof out.games !== 'object') out.games = {};
     return out;
   }
 
@@ -500,7 +503,7 @@
       return (n === 0 || VIEWS[n - 1][2] !== v[2] ? '<span class="navh">' + v[2] + '</span>' : '') +
         '<button data-view="' + v[0] + '" class="' + (here === v[0] ? 'on' : '') + '">' + v[1] + '</button>';
     }).join('') + (daily ? '<span class="timer">Today: ' + minutes() + ' min</span>' : '');
-    const views = { home: homeView, course: courseView, reading: readingView, speaking: speakingView, listen: listenView, guide: guideView, workbook: workbookView, print: printView, homework: homeworkView, hangul: hangulView, builder: builderView, cards: cardsView, quiz: quizView, words: wordsView, settings: settingsView };
+    const views = { home: homeView, course: courseView, reading: readingView, speaking: speakingView, listen: listenView, guide: guideView, workbook: workbookView, print: printView, homework: homeworkView, hangul: hangulView, builder: builderView, cards: cardsView, quiz: quizView, games: gamesView, words: wordsView, settings: settingsView };
     root.innerHTML = backBar() + views[view]() + (bd ? breakdownHtml() : '');
     const inp = document.getElementById('winput');
     if (inp) {
@@ -545,6 +548,8 @@
       '<div class="panel"><h2 style="margin-top:0">What to do next</h2>' + next + '</div>' +
       '<div class="panel"><div class="deckhead"><div><b>Two minute warm-up</b><br><span class="dim">Chant the letters with the voice, then answer eight quick questions on the ones you find hardest. Good before a lesson, or on a day when a lesson is too much.</span></div>' +
       '<button class="btn primary" data-act="warm">Warm up</button></div></div>' +
+      '<div class="panel"><div class="deckhead"><div><b>Games</b><br><span class="dim">Catch the letter you hear, name the letter you see, or turn over cards to find pairs. A change from lessons that still drills the letters.</span></div>' +
+      '<button class="btn primary" data-view="games">Play</button></div></div>' +
       '<div class="panel"><h2 style="margin-top:0">Letters you know</h2><p class="dim">' + known + ' of ' + letters + ' filled in. A letter gets an outline the first time you answer it correctly and fills in after three correct answers. A wrong answer takes one away. Click a letter to hear it.</p>' +
       KR.hangul.map(function (g) {
         return '<div class="dim">' + esc(g.name) + '</div><div class="lts">' + g.items.map(function (it) {
@@ -1870,11 +1875,7 @@
   }
 
   function startWarm() {
-    let seen = '';
-    KR.primer.forEach(function (pr, k) {
-      if (!k || state.course.done['h' + (k + 1)]) seen += pr.letters;
-    });
-    const pool = letterItems(seen);
+    const pool = letterItems(seenLetters());
     const clear = pool.filter(function (it) { return 'ㅇㅐㅔㅒㅖㅙㅚㅞ'.indexOf(it.ko) < 0; });
     const steps = [{ type: 'page', label: 'Chant', go: 'Start the letters', body: warmHtml }];
     weakFirst(pool).slice(0, 5).forEach(function (it) { steps.push(mcStep('ko-en', it, letterItems(null))); });
@@ -1883,6 +1884,255 @@
     view = 'course';
     enter();
     window.scrollTo(0, 0);
+  }
+
+  const GAMES = [
+    ['hear', 'Sound catch', 'The voice says a letter. Tap the letter you heard. Three lives, and the letters on offer grow as you go.'],
+    ['see', 'Name the letter', 'A letter appears. Tap the sound it makes. Three lives. Works without sound.'],
+    ['pl', 'Letter pairs', 'Twelve cards lie face down. Turn over two at a time and pair each letter with its sound, in as few turns as you can.'],
+    ['pw', 'Word pairs', 'The same with words from the days you have finished: pair each Korean word with its meaning.']
+  ];
+
+  function seenLetters() {
+    let seen = '';
+    KR.primer.forEach(function (pr, k) {
+      if (!k || state.course.done['h' + (k + 1)]) seen += pr.letters || '';
+    });
+    return seen;
+  }
+
+  function seenWords() {
+    let out = [];
+    DAYS.forEach(function (d, n) {
+      if ((!n || state.course.done[d.id]) && (d.type === 'hangul' || d.type === 'lesson')) out = out.concat(dayPool(d));
+    });
+    return uniq(out).filter(function (it) { return it.ko.length <= 4 && it.en.length <= 22; });
+  }
+
+  function gameName(kind) {
+    return GAMES.filter(function (g) { return g[0] === kind; })[0][1];
+  }
+
+  function gameMult(streak) {
+    return Math.min(5, 1 + Math.floor((streak - 1) / 3));
+  }
+
+  function pairSet(kind) {
+    const used = {};
+    const f = kind === 'pl' ? 'rom' : 'en';
+    return shuffle(kind === 'pl' ? letterItems(gameAll ? null : seenLetters()) : seenWords()).filter(function (it) {
+      if (used[it[f]]) return false;
+      used[it[f]] = true;
+      return true;
+    }).slice(0, 6);
+  }
+
+  function startGame(kind) {
+    if (kind[0] === 'p') {
+      const cards = [];
+      pairSet(kind).forEach(function (it, n) {
+        cards.push({ p: n, t: it.ko, ko: true, say: sayOf(it) });
+        cards.push({ p: n, t: kind === 'pl' ? it.rom : it.en, say: sayOf(it) });
+      });
+      if (cards.length < 12) return;
+      game = { kind: kind, cards: shuffle(cards), open: [], turns: 0, found: 0, over: false };
+      render();
+      window.scrollTo(0, 0);
+      return;
+    }
+    const all = letterItems(gameAll ? null : seenLetters());
+    game = {
+      kind: kind, lives: 3, score: 0, streak: 0, right: 0, gain: 0, item: null, opts: [], pick: null, missed: [], over: false,
+      pool: kind === 'hear' ? all.filter(function (it) { return 'ㅇㅐㅔㅒㅖㅙㅚㅞ'.indexOf(it.ko) < 0; }) : all
+    };
+    gameNext();
+    window.scrollTo(0, 0);
+  }
+
+  function gameNext() {
+    const g = game;
+    const f = g.kind === 'hear' ? 'ko' : 'rom';
+    const rest = weakFirst(g.pool.filter(function (it) { return it !== g.item; }));
+    const span = Math.random() < 0.5 ? Math.min(4, rest.length) : rest.length;
+    g.item = rest[Math.floor(Math.random() * span)];
+    const opts = [g.item];
+    const size = Math.min(8, 4 + 2 * Math.floor(g.right / 6));
+    shuffle(g.pool.slice()).forEach(function (p) {
+      if (opts.length < size && !opts.some(function (o) { return o[f] === p[f]; })) opts.push(p);
+    });
+    g.opts = shuffle(opts);
+    g.pick = null;
+    render();
+    if (g.kind === 'hear') speak(g.item.say);
+  }
+
+  function gamePick(n) {
+    const g = game;
+    if (!g || g.cards || g.over || g.pick !== null || !g.opts[n]) return;
+    const o = g.opts[n];
+    const ok = o === g.item;
+    g.pick = o;
+    state.hangul[g.item.key] = Math.max(0, (state.hangul[g.item.key] || 0) + (ok ? 1 : -1));
+    state.days[today()] = (state.days[today()] || 0) + 1;
+    if (ok) {
+      g.streak++;
+      g.right++;
+      g.gain = 10 * gameMult(g.streak);
+      g.score += g.gain;
+    } else {
+      g.streak = 0;
+      g.lives--;
+      if (g.missed.indexOf(g.item) < 0) g.missed.push(g.item);
+    }
+    save();
+    if (g.kind === 'see' || !ok) speak(g.item.say);
+    render();
+    if (ok) setTimeout(function () {
+      if (game === g && view === 'games' && g.pick === o && !g.over) gameNext();
+    }, 700);
+  }
+
+  function gameOver() {
+    const g = game;
+    const old = state.games[g.kind];
+    g.over = true;
+    g.newBest = g.score > 0 && (!old || g.score > old.best);
+    if (g.newBest) state.games[g.kind] = { best: g.score };
+    save();
+    render();
+    window.scrollTo(0, 0);
+  }
+
+  function gameStep() {
+    if (!game || game.cards || game.pick === null || game.over) return;
+    if (game.lives <= 0) gameOver();
+    else gameNext();
+  }
+
+  function gameQuit() {
+    if (game && !game.cards && !game.over && game.score > 0) {
+      gameOver();
+      return;
+    }
+    game = null;
+    render();
+    window.scrollTo(0, 0);
+  }
+
+  function pairPick(n) {
+    const g = game;
+    if (!g || !g.cards || g.over) return;
+    const c = g.cards[n];
+    if (!c || c.done || (g.open.length < 2 && g.open.indexOf(n) >= 0)) return;
+    if (g.open.length === 2) g.open = [];
+    g.open.push(n);
+    if (g.open.length === 2) {
+      const a = g.cards[g.open[0]];
+      g.turns++;
+      state.days[today()] = (state.days[today()] || 0) + 1;
+      if (a.p === c.p) {
+        a.done = true;
+        c.done = true;
+        g.open = [];
+        g.found++;
+        speak(c.say);
+        if (g.found === g.cards.length / 2) {
+          const old = state.games[g.kind];
+          g.over = true;
+          g.newBest = !old || g.turns < old.best;
+          if (g.newBest) state.games[g.kind] = { best: g.turns };
+        }
+      } else {
+        const open = g.open;
+        if (c.ko) speak(c.say);
+        setTimeout(function () {
+          if (game !== g || g.open !== open) return;
+          g.open = [];
+          if (view === 'games') render();
+        }, 1500);
+      }
+      save();
+    } else if (c.ko) {
+      speak(c.say);
+    }
+    render();
+  }
+
+  function gameStats(cells) {
+    return '<div class="stats g">' + cells.map(function (c) {
+      return '<div class="stat"><b>' + c[0] + '</b><span>' + c[1] + '</span></div>';
+    }).join('') + '</div>';
+  }
+
+  function gameMenu() {
+    const mine = letterItems(seenLetters()).length;
+    const words = seenWords().length;
+    return '<h1>Games</h1><p class="dim">Short games with the letters and words you have met. Play for one minute or for ten. Answers on letters count towards the letters you know on the Home page.</p>' +
+      '<div class="panel"><div class="field"><span>Letters in the games</span><div class="row">' +
+      '<button class="btn small' + (gameAll ? '' : ' on') + '" data-act="gscope" data-v="0">The ' + mine + ' I have met</button>' +
+      '<button class="btn small' + (gameAll ? ' on' : '') + '" data-act="gscope" data-v="1">All ' + letterItems(null).length + '</button></div></div></div>' +
+      (voicesLoaded && !voice ? '<div class="panel notice"><b>No Korean voice found.</b> Sound catch needs a Korean voice. The other games work without one.</div>' : '') +
+      GAMES.map(function (g) {
+        const b = state.games[g[0]];
+        const off = g[0] === 'pw' && words < 6;
+        return '<div class="panel"><div class="deckhead"><div><b>' + g[1] + '</b><br><span class="dim">' + g[2] + '</span><br>' +
+          '<span class="dim">' + (b ? 'Best so far: ' + b.best + (g[0][0] === 'p' ? ' turns' : ' points') : 'Not played yet') + '</span></div>' +
+          '<button class="btn primary" data-act="gstart" data-k="' + g[0] + '"' + (off ? ' disabled' : '') + '>Play</button></div></div>';
+      }).join('');
+  }
+
+  function tapHtml() {
+    const g = game;
+    const hear = g.kind === 'hear';
+    const best = state.games[g.kind] ? state.games[g.kind].best : 0;
+    const head = '<h1>' + gameName(g.kind) + '</h1>' + gameStats([[g.score, 'points'], [g.streak, 'in a row'], [g.lives, 'lives left'], [best, 'best so far']]);
+    if (g.over) {
+      return head + '<div class="card" style="min-height:180px"><div class="ko">' + g.score + '</div>' +
+        '<div class="dim">' + g.right + ' right. ' + (g.newBest ? 'That is a new best.' : 'Your best is ' + best + '.') + '</div>' +
+        '<div class="row center"><button class="btn primary" data-act="gstart" data-k="' + g.kind + '">Play again</button><button class="btn" data-act="gmenu">Other games</button></div></div>' +
+        (g.missed.length ? '<div class="panel"><h2 style="margin-top:0">Letters that caught you out</h2><p class="dim">Click one to hear it, and read its memory hook.</p>' + g.missed.map(function (it) {
+          return '<div class="line" data-act="say" data-say="' + it.say + '"><span class="who big">' + it.ko + '</span><div><div class="rom">' + esc(it.rom) + '</div>' + hookHtml(it.ko) + '</div></div>';
+        }).join('') + '</div>' : '');
+    }
+    const done = g.pick !== null;
+    const ok = g.pick === g.item;
+    let prompt;
+    if (hear && !done) {
+      prompt = '<div class="prompt">Tap the letter you heard</div><div class="row center"><button class="btn primary" data-act="say" data-say="' + g.item.say + '">Play again</button></div>';
+    } else {
+      prompt = '<div class="ko">' + g.item.ko + '</div>' + (done ? '<div class="rom">' + esc(g.item.rom) + '</div>' : '<div class="dim">What sound does it make?</div>');
+    }
+    if (done && ok) prompt += '<div class="verdict good">Correct. ' + g.gain + ' points.</div>';
+    if (done && !ok) prompt += '<div class="verdict bad">Not that one. ' + (g.lives > 0 ? 'One life gone.' : 'That was your last life.') + '</div>' + hookHtml(g.item.ko);
+    const opts = g.opts.map(function (o, n) {
+      let cls = 'opt';
+      if (done && o === g.item) cls += ' right';
+      else if (done && o === g.pick) cls += ' wrong';
+      return '<button class="' + cls + '" data-act="gpick" data-n="' + n + '"' + (done ? ' disabled' : '') + '>' + esc(hear ? o.ko : o.rom) + '</button>';
+    }).join('');
+    return head + '<div class="card" style="min-height:190px">' + prompt + '</div><div class="gopts' + (hear ? '' : ' snd') + '">' + opts + '</div>' +
+      '<p class="dim">Three right in a row doubles the points, six triples them, up to five times.</p>' +
+      '<div class="row center">' + (done ? '<button class="btn primary" data-act="gnext">' + (g.lives > 0 ? 'Next' : 'See your score') + ' <kbd>Enter</kbd></button>' : '') +
+      '<button class="btn small" data-act="gquit">' + (g.score > 0 ? 'Stop here' : 'Quit') + '</button></div>';
+  }
+
+  function pairsHtml() {
+    const g = game;
+    const b = state.games[g.kind];
+    const cards = g.cards.map(function (c, n) {
+      const up = c.done || g.open.indexOf(n) >= 0;
+      return '<button class="pcard' + (c.done ? ' done' : up ? ' up' : '') + (up && c.ko ? ' ko' : '') + '" data-act="pcard" data-n="' + n + '"' + (c.done ? ' disabled' : '') + '>' + (up ? esc(c.t) : '') + '</button>';
+    }).join('');
+    return '<h1>' + gameName(g.kind) + '</h1>' + gameStats([[g.turns, 'turns'], [g.found + ' / ' + g.cards.length / 2, 'pairs found'], [b ? b.best : '-', 'fewest turns so far']]) +
+      '<div class="pairs">' + cards + '</div>' +
+      (g.over ? '<div class="verdict good">All pairs found in ' + g.turns + ' turns.' + (g.newBest ? ' That is a new best.' : '') + '</div>' : '<p class="dim">Turn over two cards. A Korean card is read aloud when you turn it.</p>') +
+      '<div class="row" style="margin-top:12px">' + (g.over ? '<button class="btn primary" data-act="gstart" data-k="' + g.kind + '">Play again</button>' : '') +
+      '<button class="btn' + (g.over ? '' : ' small') + '" data-act="gmenu">' + (g.over ? 'Other games' : 'Quit') + '</button></div>';
+  }
+
+  function gamesView() {
+    if (!game) return gameMenu();
+    return game.cards ? pairsHtml() : tapHtml();
   }
 
   function tonightHtml() {
@@ -3032,6 +3282,20 @@
       case 'cnext': advance(); break;
       case 'cfix': fixMistakes(); break;
       case 'warm': startWarm(); break;
+      case 'gscope':
+        gameAll = d.v === '1';
+        render();
+        break;
+      case 'gstart': startGame(d.k); break;
+      case 'gpick': gamePick(Number(d.n)); break;
+      case 'gnext': gameStep(); break;
+      case 'gquit': gameQuit(); break;
+      case 'gmenu':
+        game = null;
+        render();
+        window.scrollTo(0, 0);
+        break;
+      case 'pcard': pairPick(Number(d.n)); break;
       case 'dlen':
         state.settings.dayLen = d.v;
         save();
@@ -3157,6 +3421,7 @@
           state = load();
           session = null;
           quiz = null;
+          game = null;
           clearRec();
           course = null;
           lib = null;
@@ -3245,6 +3510,15 @@
       } else if (e.key === 'Enter' && lib.phase !== 'done') {
         e.preventDefault();
         libNext();
+      }
+      return;
+    }
+    if (view === 'games' && game && !game.cards && !game.over) {
+      if (game.pick === null && /^[1-8]$/.test(e.key)) {
+        gamePick(Number(e.key) - 1);
+      } else if (game.pick !== null && e.key === 'Enter') {
+        e.preventDefault();
+        gameStep();
       }
       return;
     }
